@@ -3,14 +3,16 @@ extends RefCounted
 
 const VERSION := 1
 const SLOTS := 3
-const PREFS := {"volume":.62,"quality":1,"orientation":0,"music":0,"comfort":true,"vibration":true,"touch":false}
+const PREFS := {"volume":.62,"quality":1,"orientation":0,"music":0,"comfort":true,"vibration":true,"touch":false,"auto_pickup":false}
 var folder := "user://"
 var message := ""
 var recovered := false
+var _mobile := false
 var _schema := Voyage.new().d
 
 func _init(path := "user://") -> void:
 	folder = ProjectSettings.globalize_path(path)
+	_mobile = OS.has_feature("mobile")
 
 func path_for(slot: int) -> String:
 	return folder.path_join("voyage-%d.json" % slot)
@@ -240,6 +242,7 @@ func write_photo(pic: Image) -> bool:
 
 func settings() -> Dictionary:
 	var prefs := PREFS.duplicate()
+	prefs["auto_pickup"] = _mobile
 	var source := _read(folder.path_join("preferences.json"))
 	if source.is_empty():
 		source = _read(folder.path_join("preferences.json.bak"))

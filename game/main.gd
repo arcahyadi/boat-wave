@@ -1,5 +1,8 @@
 extends Node3D
 
+const AUTO_PICKUP_RANGE := 5.0
+const AUTO_PICKUP_KINDS := ["crate","part"]
+
 var ocean := OceanView.new()
 var camera := ChaseView.new()
 var boat: Skiff = preload("res://boat/skiff.tscn").instantiate()
@@ -285,9 +288,24 @@ func _physics_process(delta: float) -> void:
 	voyage.step(delta,boat)
 	recenter()
 	world.update(boat,voyage.sky,delta)
+	_auto_pickup()
 	auto_elapsed += delta
 	if auto_elapsed>=60. or needs_save:
 		save_game(false)
+
+func _auto_pickup() -> void:
+	if not playing or page!="" or hud.photo or get_tree().paused or not bool(prefs.get("auto_pickup",false)):
+		return
+	var ready: Array[Dictionary] = []
+	for entry: Dictionary in world.active.values():
+		if entry.get("kind","") in AUTO_PICKUP_KINDS and entry.has("dist") and float(entry.dist)<=AUTO_PICKUP_RANGE:
+			ready.append(entry)
+	if ready.size()>1:
+		ready.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a.dist)<float(b.dist))
+	for entry in ready:
+		if voyage.salvage(entry):
+			world.remove(entry.id)
+			audio.play("click",.18)
 
 func recenter() -> void:
 	if boat._pending:

@@ -8,7 +8,7 @@ Game pelayaran 3D untuk satu pemain. Jelajahi laut tanpa batas, baca arah ombak,
 
 1. Gunakan editor Godot **4.8 stable** standar. Buka `game/project.godot` dan tunggu impor awal selesai.
 2. Tekan F5. Pilih **New → Survival** atau **New → Creative** lalu pilih slot kosong.
-3. Majukan kapal ke peti berbendera di depan haluan. Tekan **E** saat tanda ambil muncul. Buka **Bengkel kapal** untuk memakai part.
+3. Majukan kapal ke peti berbendera di depan haluan. Tekan **E** saat tanda ambil muncul. Di mobile, peti dan part otomatis diambil bila kapal melintas dalam radius 5 m. Pilihan ini bisa diubah lewat **Pengaturan → Ambil otomatis**. Buka **Bengkel kapal** untuk memakai part.
 4. Untuk memancing, perlambat hingga di bawah 5 knot. Tekan **F** untuk melempar umpan, lalu **F** lagi saat jarum menyentuh bidang emas. Buka **Buku pelaut** untuk melihat koleksi.
 
 Di **Survival**, jaga BBM, bekal, suhu, mesin dan lambung. Perbaiki atau kuras air melalui Persediaan. Saat tenggelam, kapal pulih di titik yang sama dengan penalti kecil pada saldo dan part. Di **Creative**, buka menu **Atur lautan** untuk mengganti waktu, mencoba badai, membuat ombak besar atau memunculkan paus dan pulau. Kedua mode berlangsung tanpa batas.

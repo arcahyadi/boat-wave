@@ -295,6 +295,8 @@ func rows() -> void:
 			row("pref:vibration","Getaran","","",onoff(p.vibration))
 			if not OS.has_feature("mobile"):
 				row("pref:touch","Kontrol sentuh","","",onoff(p.touch))
+			row("pref:auto_pickup","Ambil otomatis","Peti & suku cadang dalam 5 m.","collect",onoff(bool(p.get("auto_pickup",false))))
+			note("Hanya peti dan suku cadang saat lewat dekat. Interaksi manual dan objek lain tetap seperti biasa.",Ink.DUST,14)
 			row("radio","Stasiun radio",Catalog.RADIO[p.music],"radio")
 			row("manual","Cara bermain","","book")
 		"manual":
