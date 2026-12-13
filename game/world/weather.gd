@@ -26,6 +26,25 @@ var upcoming := 0
 var night := false
 var pressure := 0.0
 var calm := false
+const INTERVAL := 155.
+const MESSAGES := [
+	"…lampu itu sudah lama padam…",
+	"…ada kapal lain di belakangmu…",
+	"…kami masih menunggu di dermaga…",
+	"…apa kau juga mendengar lonceng itu?",
+	"…laut mendadak sunyi…"
+]
+
+func broadcast(station: int) -> String:
+	if station==0:
+		return ""
+	if event=="signal" or station==6:
+		if fmod(time,34.)<7.5 or event=="signal":
+			return MESSAGES[floori(time/34.)%MESSAGES.size()]
+	elif station==5 and override_state<0:
+		var seconds := ceili(INTERVAL-fmod(time,INTERVAL))
+		return "Prakiraan   ·   %s   %d:%02d"%[LABELS[upcoming],seconds/60,seconds%60]
+	return ""
 
 func _roll(chart: OceanChart, period: int) -> int:
 	if period==0:
@@ -61,7 +80,7 @@ func step(dt: float, field: SeaField, chart: OceanChart, pos: Vector2) -> void:
 	night = hour<6.0 or hour>=18.0
 	var last_region := region
 	region = chart.region(field.offset_x+pos.x,field.offset_z+pos.y)
-	var period := floori(time/155.)
+	var period := floori(time/INTERVAL)
 	if period!=weather_id or time<.1 or last_region!=region or dt==0.:
 		weather_id = period
 		upcoming = _roll(chart,period+1)

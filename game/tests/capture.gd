@@ -42,6 +42,14 @@ func _initialize() -> void:
 			game.voyage.fish_step(6.)
 		if "debug" in args:
 			game.ocean.toggle_markers()
+		if "nohud" in args:
+			game.hud.clean_mode = true
+		if "noon" in args:
+			game.voyage.sky.force_day(12.7)
+		if "wild" in args:
+			game.world.sandbox("island",Vector2(21,-72))
+			game.world.sandbox("whale",Vector2(-7,-12))
+			game.world.sandbox("fisher",Vector2(15,-37))
 		if "npc" in args:
 			game.world.sandbox("island",Vector2(-20,-89))
 			game.world.sandbox("whale",Vector2(9,-21))

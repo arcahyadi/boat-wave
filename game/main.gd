@@ -7,6 +7,7 @@ var controls := HelmInput.new()
 var audio := SeaAudio.new()
 var world := Encounters.new()
 var atmosphere := WeatherFX.new()
+var line := FishingRig.new()
 var voyage := Voyage.new()
 var saves := SlotStore.new()
 var harbor: HarborServices
@@ -36,6 +37,7 @@ func _ready() -> void:
 	add_child(audio)
 	add_child(world)
 	add_child(atmosphere)
+	add_child(line)
 	add_child(camera)
 	boat.field = ocean.field
 	add_child(boat)
@@ -103,6 +105,7 @@ func set_pause(screen: String) -> void:
 
 func to_title() -> void:
 	playing = false
+	line.visible = false
 	needs_save = false
 	partner = {}
 	hud.photo = false
@@ -112,6 +115,8 @@ func to_title() -> void:
 	voyage = Voyage.new()
 	title_time = 0.
 	ocean.field = voyage.field
+	ocean.water.set_shader_parameter("surf",Vector4.ZERO)
+	ocean.water.set_shader_parameter("coast",Vector4.ZERO)
 	ocean.field.set_sea(.59)
 	ocean.field.tick(2.4)
 	ocean.sun_heading = .755
@@ -310,8 +315,11 @@ func _process(delta: float) -> void:
 		if aim.length()>.01:
 			camera.look(aim*delta*340.)
 		camera.follow(boat,delta)
+		ocean.water.set_shader_parameter("surf",world.surf)
+		ocean.water.set_shader_parameter("coast",world.sandbar)
 		ocean.sync(boat.position,boat.forward(),boat.speed,boat.scale_factor)
-		boat.animate()
+		boat.animate(voyage.d.fuel/voyage.max_fuel(),voyage.d.hull*.01)
+		line.update(voyage,boat)
 		atmosphere.update(ocean,boat,voyage.sky,camera,true)
 
 func _back() -> void:

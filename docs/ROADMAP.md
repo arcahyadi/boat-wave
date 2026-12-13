@@ -1,6 +1,6 @@
 # Boat Wave — Roadmap pengembangan
 
-**2026-12-13 · Tahap perencanaan.** Urutan berikut merupakan usulan berdasarkan risiko. Belum ada build atau tahap pengujian yang selesai. [GDD](GDD.md) · [TDD](TDD.md) · [Panduan seni](ART_DIRECTION.md)
+**2026-12-13 · Prototipe 0.1.0.** M1 sampai M4 bisa diuji dalam game. M5 masih memerlukan verifikasi perangkat dan integrasi toko. Lihat [arsitektur](ARCHITECTURE.md) dan [catatan uji](../PROGRESS.md). [GDD](GDD.md) · [TDD](TDD.md) · [Panduan seni](ART_DIRECTION.md)
 
 | Tahap | Hasil yang bisa dimainkan | Pertanyaan utama |
 |---|---|---|
@@ -9,6 +9,18 @@
 | M3 | Satu perjalanan lengkap yang dapat dilanjutkan | Apakah pemain bisa bertahan, berkembang dan kembali tanpa jaringan? |
 | M4 | Dunia, koleksi dan armada yang lebih beragam | Apakah eksplorasi tetap menarik tanpa misi wajib? |
 | M5 | Kandidat rilis di lima platform | Apakah layanan opsional bisa gagal tanpa merusak perjalanan? |
+
+## Hasil terukur pada Windows
+
+Godot 4.8 stable, Windows x64, Vulkan Mobile, Intel UHD 750. Perintah `.\tools\test.ps1 -Graphics -Long` menyatukan pengujian headless dan GPU.
+
+| Pengukuran | Hasil |
+|---|---|
+| Kesesuaian tinggi air | 6.000 inversi CPU dengan galat maksimum 0,00169 m. Baca balik GPU pada 55.296 titik di tiga rasio layar, empat keadaan laut dan tiga kualitas. Selisih maksimum 0,015 m. |
+| Generasi | 320 seed, 72.706 lokasi termasuk 255 pulau dan 1.798 paus, tanpa pelanggaran pemeriksaan posisi. |
+| Perjalanan | 144.000 langkah fisika, 9.557,4 m, empat wilayah, enam cuaca, sembilan perpindahan acuan. Memori statis 105,2 hingga 105,6 MiB. |
+| Menu, foto dan save | 950 pemeriksaan tombol di lima ukuran. 41 pemeriksaan album dan spesies melalui Vulkan. 29 pemeriksaan bermain dan tiga pemeriksaan proses baru. |
+| Layanan opsional | 13 pemeriksaan penyedia simulasi serta menu offline. Sandbox toko sesungguhnya belum terhubung. |
 
 ## M1 — Laut, kapal dan kamera
 
@@ -47,10 +59,10 @@ Uji layanan melalui lingkungan pengujian toko dan iklan. Bandingkan sesi tanpa j
 
 | Target | Pemeriksaan khusus | Bukti saat ini |
 |---|---|---|
-| Android | Portrait pertama kali, rotasi layar, sentuhan, latar, suhu | Belum diuji |
-| iOS | Build Xcode, area aman, rotasi, suspend dan resume | Belum diuji |
-| Windows | Keyboard, mouse, controller, perubahan ukuran jendela | Belum diuji |
-| macOS | Input, skala layar, audio dan akses slot lokal | Belum diuji |
-| Linux | Renderer, controller, nama berkas dan penyimpanan | Belum diuji |
+| Android | Portrait pertama kali, rotasi layar, sentuhan, latar, suhu | APK debug ARM64 dan x86-64 ditandatangani v2/v3. Belum diuji di ponsel fisik |
+| iOS | Build Xcode, area aman, rotasi, suspend dan resume | Proyek Xcode dihasilkan di Windows. Kompilasi, signing dan uji perangkat belum dijalankan |
+| Windows | Keyboard, mouse, controller, perubahan ukuran jendela | EXE x64 mulai dan keluar normal pada 300 frame headless. Uji interaksi scene dan render Vulkan di editor. Controller fisik belum diuji |
+| macOS | Input, skala layar, audio dan akses slot lokal | ZIP aplikasi tersedia tanpa signing atau notarization. Belum dijalankan pada Mac |
+| Linux | Renderer, controller, nama berkas dan penyimpanan | ELF dan PCK x86-64 tersedia. Belum dijalankan pada Linux |
 
 **Kriteria rilis.** Catat hasil build aktual untuk tiap platform. Dari instalasi bersih, jalankan New → Save → tutup → Continue secara offline. Layanan yang tidak tersedia tidak menahan menu. Pemain tidak menerima tagihan atau hadiah ganda dari pengulangan callback. Laporkan masalah tersisa dan perangkat yang belum terwakili.

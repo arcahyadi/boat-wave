@@ -47,7 +47,57 @@ func ship(tier: int, skin: int, mat: Material) -> Node3D:
 	wiper.name = "Wiper"
 	wiper.position = Vector3(.48,1.43,-1.425)
 	root.add_child(wiper)
+	for idx in 5:
+		var part := Forge.new()
+		var r := .107 if idx in [1,3] else .081
+		part.rod(Vector3(0,-.019,0),Vector3(0,r*.85,0),.007,Color("ff6332",0.),5,.003)
+		part.rod(Vector3.ZERO,Vector3.BACK*.012,.014,BRASS,8)
+		var needle := part.finish(mat)
+		needle.name = "Dial%d"%idx
+		needle.position = Vector3((idx-2)*.265,1.29,-.801)
+		needle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(needle)
+	bridge_props(root,mat)
 	return root
+
+func bridge_props(root: Node3D,mat: Material) -> void:
+	# The chart, compass binnacle and bound log are all on the ledge below the glass.
+	var station := Forge.new()
+	var paper := Color("e6cf95")
+	station.box(Vector3(-.52,1.445,-1.136),Vector3(.44,.013,.29),paper,Basis(Vector3.UP,.08))
+	for k in 4:
+		station.box(Vector3(-.52,1.453,-1.23+k*.06),Vector3(.355,.002,.002),Color("a59f77"))
+	for k in 6:
+		station.box(Vector3(-.67+k*.059,1.453,-1.14),Vector3(.002,.002,.22),Color("a59f77"))
+	for k in 5:
+		station.oval(Vector3(-.64+k*.051,1.455,-1.15+.037*cos(k*1.46)),Vector3(.029,.002,.017),Color("628f76"),7,3)
+	station.rod(Vector3(-.42,1.466,-1.07),Vector3(-.198,1.466,-1.14),.008,OXIDE,6)
+	station.rod(Vector3(-.198,1.466,-1.14),Vector3(-.182,1.466,-1.145),.008,BONE,6,.001)
+	var leather := Color("603523")
+	var tilt := Basis(Vector3.UP,-.22)
+	var book := Vector3(.524,1.45,-1.13)
+	station.box(book,Vector3(.35,.02,.269),leather,tilt)
+	station.box(book+Vector3.UP*.021,Vector3(.34,.03,.26),paper,tilt)
+	station.box(book+Vector3.UP*.041,Vector3(.35,.01,.269),leather,tilt)
+	station.box(book+tilt*Vector3(.115,.024,0),Vector3(.021,.064,.274),BRASS,tilt)
+	station.ring(book+tilt*Vector3(-.032,.048,0),Vector3.RIGHT*.056,Vector3.BACK*.056,.003,BRASS)
+	station.rod(Vector3(0,1.436,-1.24),Vector3(0,1.469,-1.24),.136,BLACK,12,.107)
+	station.rod(Vector3(0,1.469,-1.24),Vector3(0,1.495,-1.24),.106,BRASS,12)
+	station.rod(Vector3(0,1.495,-1.24),Vector3(0,1.499,-1.24),.09,INK,16)
+	for i in 16:
+		var a := TAU*i/16.
+		var p := Vector3(cos(a),0.,sin(a))
+		var center := Vector3(0,1.502,-1.24)
+		station.rod(center+p*(.066 if i%4==0 else .077),center+p*.085,.003,BONE,4)
+	root.add_child(station.finish(mat))
+	var rotor := Forge.new()
+	for sign_y: float in [-1.,1.]:
+		rotor.tri(Vector3(-.016,0,0),Vector3(.016,0,0),Vector3(0,0,-sign_y*.072),Color("ff6640",0.) if sign_y>0. else BONE)
+	var compass := rotor.finish(mat)
+	compass.name = "Compass"
+	compass.position = Vector3(0,1.512,-1.24)
+	compass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(compass)
 
 func hull() -> void:
 	var levels := [
@@ -129,11 +179,12 @@ func wheelhouse(tier: int) -> void:
 		var r := .107 if absi(i)==1 else .081
 		rod(ctr,ctr+Vector3.BACK*.026,r,TRIM,16)
 		rod(ctr,ctr+Vector3.BACK*.033,r*.84,BLACK,16)
-		for mark in 7:
-			var a := PI*mark/6.
-			var v := Vector3(cos(a),sin(a),0)
-			rod(ctr+v*r*.62+Vector3.BACK*.034,ctr+v*r*.72+Vector3.BACK*.034,.005,BONE,4)
-		rod(ctr+Vector3.BACK*.036,ctr+Vector3(.035*i,.05,.036),.005,coat)
+		for mark in 13:
+			var a := (float(mark)/12.-.5)*4.48
+			var v := Vector3(-sin(a),cos(a),0)
+			var tick := Color("ee5336",.0) if (mark<2 and i<0) or (mark>10 and i>0) else Color("ffe4a2",0.)
+			rod(ctr+v*r*(.62 if mark%3==0 else .71)+Vector3.BACK*.034,ctr+v*r*.80+Vector3.BACK*.034,.0033,tick,4)
+		box(ctr+Vector3(0,-r*.49,.036),Vector3(r*.53,.006,.005),Color("80e6d6",0.))
 	for s: float in [-1.,1.]:
 		var x := .79*s
 		box(Vector3(x,.94,(stern-1.42)/2.),Vector3(.092,.86,stern+1.42),BONE)

@@ -79,7 +79,12 @@ func mix_voyage(dt: float, game) -> void:
 			gain = .19 if station=="signal" else .36
 		if id=="signal" and v.sky.event=="signal" and station!="":
 			gain = .22
-		_level(id,gain,1.-exp(-dt*2.),1.+v.sky.climate.y*.076 if id=="score" else 1.)
+		var pitch := 1.+v.sky.climate.y*.076 if id=="score" else 1.
+		if id=="signal":
+			pitch = 1.27 if game.prefs.music==5 and v.sky.event!="signal" else .65
+			if v.sky.broadcast(game.prefs.music)=="":
+				gain *= .29
+		_level(id,gain,1.-exp(-dt*2.),pitch)
 	if active:
 		if last_fish!=v.fishing and v.fishing=="bite":
 			play("bite")

@@ -33,11 +33,18 @@ func _initialize() -> void:
 			await process_frame
 			await RenderingServer.frame_post_draw
 			var image := root.get_texture().get_image()
+			# The camera receives viewport coordinates. The readback uses physical
+			# pixels, which can differ when mobile canvas scaling is enabled.
+			var mapped := root.get_visible_rect()
+			var pixel_to_view := mapped.size/Vector2(image.get_size())
+			if q==0 and mode==0:
+				print("Framebuffer ",image.get_size()," logical ",mapped.size)
 			var worst := 0.0
 			var count := 0
 			for x in range(3,image.get_width()-3,7):
 				for y in range(3,image.get_height()-3,7):
-					var wp := camera.project_position(Vector2(x+.5,y+.5),24.0)
+					var screen := mapped.position+Vector2(x+.5,y+.5)*pixel_to_view
+					var wp := camera.project_position(screen,24.0)
 					var cpu := f.height(Vector2(wp.x,wp.z))
 					var rgb := image.get_pixel(x,y).srgb_to_linear()
 					var gpu := roundf((rgb.r-.1)*37.5) + (rgb.g-.1)*1.25 - 15.

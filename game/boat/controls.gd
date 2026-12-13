@@ -17,7 +17,6 @@ const PAD := {"camera":JOY_BUTTON_RIGHT_SHOULDER,"menu":JOY_BUTTON_START,
 	"horn":JOY_BUTTON_DPAD_DOWN,"pilot":JOY_BUTTON_DPAD_RIGHT,
 	"journal":JOY_BUTTON_LEFT_SHOULDER,"photo":JOY_BUTTON_BACK}
 var virtual := Vector2.ZERO
-var touches := {}
 var pad := false
 
 func _init() -> void:
@@ -47,8 +46,8 @@ func _init() -> void:
 
 func move() -> Vector2:
 	var axis := Input.get_vector("port","starboard","astern","ahead",.18)
-	return virtual if virtual.length_squared()>0.001 else axis
+	# The screen's positive Y points down. The boat's positive throttle is ahead.
+	return Vector2(virtual.x,-virtual.y) if virtual.length_squared()>0.001 else axis
 
 func release() -> void:
-	touches.clear()
 	virtual = Vector2.ZERO

@@ -15,6 +15,8 @@ var model: Node3D
 var paint := Forge.paint()
 var lantern := OmniLight3D.new()
 var beam := SpotLight3D.new()
+var needles: Array[Node3D] = []
+var compass: Node3D
 var scale_factor := 1.0
 var throttle := 0.0
 var rudder := 0.0
@@ -68,6 +70,10 @@ func set_boat(tier: int, skin: int) -> void:
 	model = Shipyard.new().ship(tier,skin,paint)
 	model.scale = Vector3.ONE*scale_factor
 	add_child(model)
+	needles.clear()
+	for i in 5:
+		needles.append(model.get_node("Dial%d"%i))
+	compass = model.get_node("Compass")
 	lantern.position = Vector3(-.51,1.97,.84)*scale_factor
 	beam.position = Vector3(0,2.50,-1.65)*scale_factor
 	var shape := BoxShape3D.new()
@@ -149,6 +155,11 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		_cooldown = .72
 		slam.emit(impact)
 
-func animate() -> void:
+func animate(fuel := 1., hull := 1.) -> void:
+	var values := [fuel,clampf(speed/top_speed,0.,1.),.5+rudder*.5,
+		.11+.89*absf(throttle) if engine else 0.,hull]
+	for i in 5:
+		needles[i].rotation.z = lerpf(2.24,-2.24,values[i])
+	compass.rotation.y = forward().angle()+PI*.5
 	model.get_node("Helm").rotation.z = -rudder*2.2
 	model.get_node("Wiper").rotation.z = .51+sin(field.elapsed*6.)*.88 if wipers else -.14

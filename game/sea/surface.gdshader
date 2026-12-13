@@ -16,6 +16,13 @@ uniform float glow;
 uniform float whitecaps = 1.0;
 uniform vec4 vessel;
 uniform vec4 propulsion;
+uniform vec4 surf;
+uniform vec4 coast;
+vec2 local_offset(vec2 at,vec4 item) {
+	vec2 p = at-item.xy;
+	vec2 dir = vec2(cos(item.z),sin(item.z));
+	return vec2(dot(p,vec2(dir.x,-dir.y)),dot(p,dir.yx));
+}
 uniform float hull_scale = 1.0;
 uniform vec2 lamps;
 uniform float weather_detail = 1.0;
@@ -66,6 +73,20 @@ void fragment(){
 	float trail = (1.-smoothstep(0.,.6+span*.1,trim))*smoothstep(-3.,-.32,aft)*(1.-smoothstep(1.,5.+speed*17.,aft));
 	float churn = (1.-smoothstep(.02,1.25+.075*span,side))*smoothstep(1.8,3.1,aft)*(1.-smoothstep(3.,5.+speed*14.,aft));
 	float wake = speed*(trail+churn*.84);
+	if(surf.w>0.001) {
+		vec2 q = local_offset(pos.xz,surf);
+		float r = length(q/vec2(2.14,6.72));
+		water *= 1.-.54*surf.w*(1.-smoothstep(.72,1.46,r));
+		float peel = abs(r-1.+.12*(swell.b-.5)+.034*sin(sea_time*3.1));
+		wake += (1.-smoothstep(.01,.31,peel))*.63*surf.w;
+	}
+	if(coast.w>0.001) {
+		vec2 q = local_offset(pos.xz,coast);
+		float shoal = length(q/vec2(18.,15.))+.09*(swell.b-.5);
+		float coast_wash = 1.-smoothstep(.0,.13,abs(shoal-1.05+.051*sin(sea_time*1.7)+.022*pos.y));
+		water = mix(water,teal*light_level*1.73,coast.w*.47*(1.-smoothstep(.88,1.65,shoal)));
+		wake += coast_wash*coast.w*.74;
+	}
 	float cell = mix(chop.a,flecks.a,.38);
 	float breaker = (squeeze-.132)*2.55*whitecaps + storm*.145;
 	float cushion = 1.-smoothstep(.0,.24,abs(length(vec2(side/1.14,(aft+.08)/2.91))-1.));

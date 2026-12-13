@@ -1,6 +1,6 @@
 # Kendali kapal dan kamera
 
-**Status:** designed · **Updated:** 2026-12-13 · [GDD](../../GDD.md) · [Laut](../ocean/design.md)
+**Status:** implemented · **Updated:** 2026-12-13 · [GDD](../../GDD.md) · [Laut](../ocean/design.md)
 
 Pemain mengatur tenaga dan haluan untuk mendaki ombak. Kapal yang sama harus terasa berbeda ketika menghantam puncak dari depan, menyerong, atau menerima gelombang dari samping.
 
@@ -25,6 +25,10 @@ Pemain mengatur tenaga dan haluan untuk mendaki ombak. Kapal yang sama harus ter
 
 Saat orientasi berubah, lepaskan input sentuh yang kehilangan kontak. Saat tenggelam, batalkan transaksi yang belum selesai dan simpan hasil pemulihan sekali. Memuat ulang slot tidak boleh memotong saldo lagi. Prototipe M1 memakai tombol reset pengujian tanpa ekonomi.
 
+[Implementasi](implementation.md) · [Pengujian](testing.md)
+
 ## History
+
+- 2026-12-13 — Prototipe Godot 4.8 berfungsi di Windows. Lihat hasil uji dan batas pengukuran pada tautan di atas.
 
 - 2026-12-13 — Rancangan awal untuk D-003 dan D-004. Besaran penalti akan diuji bersama ekonomi Survival.

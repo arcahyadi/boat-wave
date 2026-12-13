@@ -1,6 +1,6 @@
 # Laut dan ombak
 
-**Status:** designed · **Updated:** 2026-12-13 · [GDD](../../GDD.md) · [Model teknis](../../TDD.md#permukaan-air)
+**Status:** implemented · **Updated:** 2026-12-13 · [GDD](../../GDD.md) · [Model teknis](../../TDD.md#permukaan-air)
 
 Pemain melihat puncak mendekat, memilih haluan, lalu merasakan akibatnya ketika lambung naik dan turun. Pada layar kecil, bentuk gelombang dan arah buih harus cukup jelas untuk membuat keputusan itu tanpa indikator tambahan.
 
@@ -26,6 +26,10 @@ Semua angka berikut [ASSUMPTION]. Tinggi diukur dari lembah ke puncak untuk gelo
 
 Jeda menghentikan waktu simulasi. Setelah berganti kualitas, orientasi, atau titik acuan dunia, puncak yang sedang lewat harus terus bergerak dari posisi yang sama. Saat memuat save, pertahankan posisi dan fase kejadian yang disimpan.
 
+[Implementasi](implementation.md) · [Pengujian](testing.md)
+
 ## History
+
+- 2026-12-13 — Prototipe Godot 4.8 berfungsi di Windows. Lihat hasil uji dan batas pengukuran pada tautan di atas.
 
 - 2026-12-13 — Rancangan awal untuk D-002. Peluang kejadian dan kurva badai menunggu uji pelayaran.

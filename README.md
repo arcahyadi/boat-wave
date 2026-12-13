@@ -1,0 +1,64 @@
+# Boat Wave
+
+Game pelayaran 3D untuk satu pemain. Jelajahi laut tanpa batas, baca arah ombak, kumpulkan part dan tangkap ikan. Seluruh permainan inti berjalan offline.
+
+![Judul Boat Wave dengan kapal motor saat matahari terbenam](docs/media/title.png)
+
+## Mainkan dari sumber
+
+1. Gunakan editor Godot **4.8 stable** standar. Buka `game/project.godot` dan tunggu impor awal selesai.
+2. Tekan F5. Pilih **New → Survival** atau **New → Creative** lalu pilih slot kosong.
+3. Majukan kapal ke peti berbendera di depan haluan. Tekan **E** saat tanda ambil muncul. Buka **Bengkel kapal** untuk memakai part.
+4. Untuk memancing, perlambat hingga di bawah 5 knot. Tekan **F** untuk melempar umpan, lalu **F** lagi saat jarum menyentuh bidang emas. Buka **Buku pelaut** untuk melihat koleksi.
+
+Di **Survival**, jaga BBM, bekal, suhu, mesin dan lambung. Perbaiki atau kuras air melalui Persediaan. Saat tenggelam, kapal pulih di titik yang sama dengan penalti kecil pada saldo dan part. Di **Creative**, buka menu **Atur lautan** untuk mengganti waktu, mencoba badai, membuat ombak besar atau memunculkan paus dan pulau. Kedua mode berlangsung tanpa batas.
+
+![Pertemuan dengan paus, kapal nelayan dan pulau bermenara di mode Creative](docs/media/wildlife.png)
+
+## Kendali
+
+| Aksi | Keyboard dan mouse | Controller |
+|---|---|---|
+| Gas, mundur dan belok | W A S D atau panah | Stik kiri |
+| Tengok dan zoom | Tahan klik kanan lalu geser, gulir untuk zoom | Stik kanan, RB ganti kamera |
+| Pindah buritan atau kemudi | C | RB |
+| Ambil barang, berinteraksi, ambil foto | E | A |
+| Memancing | F | X |
+| Mesin, lampu, wiper dan klakson | X, L, V, H | B, atas, menu Instrumen, bawah |
+| Bengkel, jurnal dan radio | U, J, R | Y, LB, kiri |
+| Autopilot | T setelah upgrade | Kanan |
+| Mode foto dan sembunyikan HUD | P, Tab | Back, menu |
+| Jeda dan simpan | Esc, F5 | Start lalu Save |
+
+Di layar sentuh, arahkan stik ke atas untuk maju. Geser laut untuk menengok, cubit untuk zoom dan ketuk tombol aksi saat mendekat. Orientasi awal mobile adalah portrait. Pilih landscape atau sensor di Pengaturan. Gunakan **Continue** untuk meneruskan satu dari tiga slot lokal. Foto bisa dilihat di **Buku pelaut → Foto pelayaran**.
+
+<p align="center">
+  <img src="docs/media/fishing.png" alt="Menarik kail di portrait" width="30%">
+  <img src="docs/media/collection.png" alt="Ilustrasi dan rekor tangkapan" width="30%">
+  <img src="docs/media/storm.png" alt="Peringatan jarak puncak ombak" width="30%">
+</p>
+
+![Kamera kemudi dengan instrumen, kompas dan peta](docs/media/helm.png)
+
+## Pengujian dan ekspor
+
+Jalankan dari akar proyek di PowerShell. Sesuaikan argumen `-Godot` dengan nama executable atau jalur editor lokal. Versi bawaan mencari editor portable dalam `.tools/godot/`. Direktori itu tidak masuk Git.
+
+```powershell
+python ./.agents/skills/game-docs/scripts/check_docs.py docs --strict
+./tools/test.ps1 -Godot godot -Graphics -Long
+./tools/export.ps1 -Godot godot -Target Windows,Linux,macOS,Android,iOS
+```
+
+Gunakan Python 3 untuk pemeriksaan dokumen, template ekspor 4.8 stable dan SDK yang sesuai target. Aset yang diperlukan sudah ada di repo. Skrip pembuat ulang tekstur dan suara bersifat opsional. Opsi `-Graphics` memerlukan layar dan GPU. Opsi `-Long` menempuh satu siklus hari penuh. Log uji terpisah dari perjalanan pemain.
+
+Hasil ekspor lokal ada di `builds/`. Biarkan PCK berdampingan dengan executable Windows atau Linux. macOS menghasilkan ZIP tanpa notarization, Android menghasilkan APK debug, dan iOS menghasilkan proyek Xcode yang memerlukan team ID dan penandatanganan di Mac. Periksa [status per platform](docs/ROADMAP.md) sebelum distribusi.
+
+## Status prototipe 0.1.0
+
+Toko dan iklan opsional disiapkan melalui adapter yang diuji dengan penyedia simulasi. Tanpa penyedia, penawaran disembunyikan. Seluruh kapal, warna dan upgrade dapat diperoleh lewat permainan. Harga, bonus, konsumsi dan peluang masih dalam pengujian.
+
+- [Desain dan keputusan](docs/GDD.md)
+- [Arsitektur](docs/ARCHITECTURE.md) dan [rancangan teknis](docs/TDD.md)
+- [Asal aset serta lisensi](docs/ART_DIRECTION.md#asal-aset-prototipe)
+- [Hasil uji dan pekerjaan tersisa](PROGRESS.md)

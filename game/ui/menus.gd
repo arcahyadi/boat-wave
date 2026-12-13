@@ -301,12 +301,13 @@ func rows() -> void:
 			note("Ambil peti pertama di depan haluan, lalu buka Bengkel untuk memasang peningkatan. Hindari batang kayu dengan memperhatikan lereng ombak.",Ink.PAPER)
 			subheading("Kemudi")
 			note("W/S atau panah mengatur gas. A/D membelokkan. X menyalakan atau mematikan mesin. Geser tombol kemudi di layar sentuh.")
-			note("C berpindah kamera. Gulir untuk zoom, tahan klik kanan dan geser untuk menengok. Sentuh ikon kamera atau seret area laut.")
+			note("C berpindah kamera. Gulir untuk zoom, tahan klik kanan dan geser untuk menengok. Sentuh ikon kamera, geser area laut atau cubit dengan dua jari untuk zoom.")
 			subheading("Aktivitas")
 			note("E mengambil barang atau berinteraksi. F melempar kail saat kapal pelan. Tekan F lagi ketika jarum masuk ke area emas. Makan atau jual hasilnya lewat Persediaan.")
 			note("U membuka Bengkel, J buku pelaut, R radio, P mode foto, Tab menyembunyikan HUD. L lampu, V wiper, H klakson, T autopilot. F5 menyimpan. Esc membuka menu atau kembali.")
 			subheading("Controller")
 			note("Stik kiri untuk berlayar, stik kanan untuk melihat, RB kamera, A interaksi, X pancing, Y bengkel, B mesin, Start menu. Gunakan D-pad untuk memilih dan A untuk konfirmasi.")
+			note("Jarum kemudi dari kiri ke kanan menunjukkan BBM, kecepatan, belokan, gas dan lambung. Jarum merah pada kompas menunjuk utara.")
 			note("Buka Instrumen untuk kontrol tambahan. Di Creative kamu juga bisa mengubah waktu dan cuaca atau memunculkan objek.")
 		"gear","buy","fleet","skin","hold","trade","island":
 			economy_rows(d)
@@ -493,7 +494,10 @@ func bridge_rows(d: Dictionary) -> void:
 			note("Sekarang    /    "+Catalog.RADIO[app.prefs.music],Ink.MINT)
 			for i in Catalog.RADIO.size():
 				row("station:%d"%i,Catalog.RADIO[i],"","radio","On" if i==app.prefs.music else "",i==app.prefs.music)
-			note("Prakiraan berikutnya   ·   "+MarineWeather.LABELS[v.sky.upcoming])
+			if v.sky.override_state>=0:
+				note("Cuaca ditetapkan di menu Atur lautan.")
+			else:
+				note(v.sky.broadcast(5),Ink.GOLD)
 		"sandbox":
 			note("Waktu   %s     /     %s"%[v.sky.clock_text(),MarineWeather.LABELS[v.sky.state]],Ink.MINT)
 			pair("time:6.5","Pagi","time:12","Siang")

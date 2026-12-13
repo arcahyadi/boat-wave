@@ -8,7 +8,7 @@ var app
 var regions := {}
 var stick_center := Vector2.ZERO
 var stick_id := -42
-var look_id := -42
+var view_touches := {}
 var clean_mode := false
 var photo := false
 var clock := .0
@@ -23,7 +23,7 @@ func _ready() -> void:
 
 func release() -> void:
 	stick_id = -42
-	look_id = -42
+	view_touches.clear()
 	app.controls.release()
 
 func tell(value: String) -> void:
@@ -41,7 +41,9 @@ func _process(delta: float) -> void:
 			toast = ""
 
 func act_region(key: String, box: Rect2) -> void:
-	regions[key] = box
+	if not regions.has(key):
+		regions[key] = []
+	regions[key].append(box)
 
 func action(id: String,p: Vector2,ico: String,highlight := false) -> void:
 	var r := Rect2(p-Vector2(24,24),Vector2(48,48))
@@ -54,10 +56,13 @@ func strip(p: Vector2,w: float,value: float,color: Color) -> void:
 	draw_rect(Rect2(p,Vector2(w*clampf(value,0.,1.),4)),color)
 
 func label_bar(mid: Vector2, label: String, gold := false, width := 0.) -> Rect2:
-	var w := minf(safe.size.x-24.,maxf(width,Ink.font(1).get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+32))
+	var fs := 16
+	while fs>11 and Ink.font(1).get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>safe.size.x-45.:
+		fs -= 1
+	var w := minf(safe.size.x-24.,maxf(width,Ink.font(1).get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x+32))
 	var r := Rect2(mid-Vector2(w*.5,21),Vector2(w,42))
 	Ink.rect(self,r,Ink.GOLD if gold else PLATE,19,EDGE,1)
-	Ink.text(self,Vector2(r.position.x+6,mid.y),label,16,Ink.NAVY if gold else Ink.PAPER,1,HORIZONTAL_ALIGNMENT_CENTER,w-12)
+	Ink.text(self,Vector2(r.position.x+6,mid.y),label,fs,Ink.NAVY if gold else Ink.PAPER,1,HORIZONTAL_ALIGNMENT_CENTER,w-12)
 	return r
 
 func _draw() -> void:
@@ -93,6 +98,14 @@ func _draw() -> void:
 			Ink.text(self,Vector2(cbox.position.x,top+17),"%03d°  %s"%[bearing,compass],18,Ink.PAPER,1,HORIZONTAL_ALIGNMENT_CENTER,hud_w)
 			Ink.text(self,Vector2(cbox.position.x,top+40),weather_txt,12 if portrait else 14,Ink.MINT,0,HORIZONTAL_ALIGNMENT_CENTER,hud_w)
 			act_region("nav",cbox)
+			var signal_text := v.sky.broadcast(app.prefs.music)
+			var warning_wave := incoming_wave(v,b)
+			if toast_time<=0.:
+				if warning_wave!="":
+					label_bar(Vector2(center.x,top+88.),warning_wave,true)
+				elif signal_text!="":
+					var offset := 137. if portrait else 88.
+					act_region("radio",label_bar(Vector2(center.x,top+offset),signal_text))
 			var total := "Creative" if d.creative else Catalog.usd(d.cash)
 			if portrait:
 				action("hold",Vector2(left+24,top+82),"collect")
@@ -120,7 +133,7 @@ func _draw() -> void:
 				Ink.icon(self,"fuel" if j==0 else "hull",Vector2(x+9,y-5),17.,color)
 				Ink.text(self,Vector2(x+22,y-5),"%d%%"%roundi(value*100.),13,Ink.PAPER,1)
 				strip(Vector2(x,y+9),61.,value,color)
-			if active!="":
+			if active!="" and v.fishing=="":
 				label_bar(Vector2(center.x,y-54.),active)
 			if touch:
 				var control_x := center.x-48. if portrait else left+78.
@@ -157,7 +170,8 @@ func _draw() -> void:
 				if d.water>25.:
 					warning = "Air masuk %d%%   ·   Kuras"%d.water
 				if warning!="":
-					act_region("hold",label_bar(Vector2(center.x,top+153),warning,true))
+					var offset := 195. if portrait and signal_text!="" else 153.
+					act_region("hold",label_bar(Vector2(center.x,top+offset),warning,true))
 	if toast_time>0. and not app.capturing:
 		var p := Vector2(center.x,top+103 if app.page=="" else bottom-22.)
 		var len_px := Ink.font(1).get_string_size(toast,HORIZONTAL_ALIGNMENT_LEFT,-1.,16).x
@@ -165,6 +179,17 @@ func _draw() -> void:
 		var w := minf(safe.size.x-24.,len_px+43.)
 		Ink.rect(self,Rect2(p.x-w*.5,p.y-23,w,46.),Ink.NAVY,16,Ink.MINT,1)
 		Ink.text(self,Vector2(p.x-w*.5+5,p.y),toast,fs,Ink.PAPER,1,HORIZONTAL_ALIGNMENT_CENTER,w-10)
+
+func incoming_wave(v: Voyage,b: Skiff) -> String:
+	if v.field.rogue_time<0.:
+		return ""
+	var pos := Vector2(b.position.x,b.position.z)
+	var dist := pos.dot(v.field.rogue_dir)-v.field.rogue_line
+	if dist< -5. or dist>144.:
+		return ""
+	var bearing := posmod(roundi(rad_to_deg((-v.field.rogue_dir).angle())+90.),360)
+	var source: String = DIR[roundi(bearing/45.)%8]
+	return "Ombak   ·   %s   %d m"%[source,maxi(0,roundi(dist))]
 
 func draw_nearby(v: Voyage,b: Skiff,vertical: bool,top: float,left: float,right: float,y: float) -> void:
 	var found: Dictionary = app.world.nearest
@@ -184,8 +209,8 @@ func draw_nearby(v: Voyage,b: Skiff,vertical: bool,top: float,left: float,right:
 			pos.x = clampf(pos.x,left+86.,right-86.)
 			pos.y = clampf(pos.y,top+132.,y-87.)
 			# A swell may hide a faraway object. Leave the cabin silhouette clear.
-			if absf(pos.x-safe.get_center().x)<111. and pos.y>safe.position.y+safe.size.y*.43:
-				pos.y = safe.position.y+safe.size.y*.37
+			if absf(pos.x-safe.get_center().x)<111. and pos.y>safe.position.y+safe.size.y*.375:
+				pos.y = safe.position.y+safe.size.y*.327
 			var tag := "%s  %d m"%[OceanChart.ITEMS[near.kind],near.dist]
 			var width := Ink.font(1).get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1.,13).x+26.
 			Ink.rect(self,Rect2(pos.x-width*.5,pos.y-15,width,30),Color("082731cd"),12)
@@ -208,7 +233,7 @@ func fish_panel(v: Voyage,pos: Vector2) -> void:
 	Ink.rect(self,box,PLATE,14,Ink.MINT,1)
 	act_region("cast",box)
 	var title := "Menanti umpan disambar…"
-	var detail := "Sentuh untuk menarik kembali"
+	var detail := "Sentuh untuk menarik kembali" if touch else ("X   ·   Batalkan" if app.controls.pad else "F   ·   Batalkan")
 	var col := Ink.PAPER
 	if v.fishing=="result":
 		var item: Array = Catalog.FISH[v.catch_id]
@@ -233,21 +258,28 @@ func tap(id: int,point: Vector2,down: bool) -> void:
 		if id==stick_id:
 			stick_id = -42
 			app.controls.virtual = Vector2.ZERO
-		if id==look_id:
-			look_id = -42
+		view_touches.erase(id)
 		return
 	for cmd: String in regions:
-		if regions[cmd].has_point(point):
-			app.pressed(cmd)
-			return
-	if touch and point.distance_to(stick_center)<83. and not photo and not clean_mode:
+		for target: Rect2 in regions[cmd]:
+			if target.has_point(point):
+				app.pressed(cmd)
+				return
+	if touch and stick_id==-42 and point.distance_to(stick_center)<83. and not photo and not clean_mode:
 		stick_id = id
 		app.controls.virtual = ((point-stick_center)/55.).limit_length()
 	else:
-		look_id = id
+		view_touches[id] = point
 
 func drag(id: int,point: Vector2,delta: Vector2) -> void:
 	if id==stick_id:
 		app.controls.virtual = ((point-stick_center)/55.).limit_length()
-	elif id==look_id:
-		app.camera.look(delta)
+	elif view_touches.has(id):
+		if view_touches.size()==1:
+			app.camera.look(delta)
+		elif view_touches.size()==2:
+			var other: Vector2 = view_touches.values()[1 if view_touches.keys()[0]==id else 0]
+			var start: Vector2 = view_touches[id]
+			var spread := point.distance_to(other)-start.distance_to(other)
+			app.camera.desired = clampf(app.camera.desired+spread/235.,0.,1.)
+		view_touches[id] = point

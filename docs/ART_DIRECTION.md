@@ -61,6 +61,13 @@ Saat radio dimatikan, pertahankan lapisan suara berikut.
 - **Jauh.** Angin, gemuruh laut, paus dan guntur. Dari kemudi, redam frekuensi tinggi suara luar agar kabin terasa tertutup.
 - **Misteri.** Laut mendadak sunyi, bayangan di bawah kapal, cahaya mercusuar hilang dalam kabut atau kapal kosong dengan lampu menyala. Saat radio mati, jangan paksa transmisi terdengar. Jaga peringatan Survival tetap terbaca.
 
+## Asal aset prototipe
+
+- [Forge](../game/art/forge.gd), [Shipyard](../game/boat/shipyard.gd) dan [MarineProps](../game/world/props.gd) menyusun mesh orisinal secara prosedural. Panel kemudi, joran dan ikon dibuat untuk proyek ini. [Ilustrasi ikan](../game/ui/fish_print.gd) digambar oleh Control. Splash berasal dari [logo judul](../game/ui/title_art.gd) melalui [render_splash.gd](../tools/render_splash.gd).
+- [bake_fields.py](../tools/bake_fields.py) menghasilkan data tekstur untuk riak, cat, buih, kaca dan awan. [bake_audio.py](../tools/bake_audio.py) menyintesis 15 berkas OGG termasuk empat kanal musik. Keduanya bisa dibuat ulang tanpa aset referensi eksternal.
+- Font [Fraunces](https://github.com/google/fonts/tree/main/ofl/fraunces) dan [Outfit](https://github.com/google/fonts/tree/main/ofl/outfit) memakai SIL Open Font License. Salinan [lisensi Fraunces](../game/art/fonts/fraunces-OFL.txt) dan [lisensi Outfit](../game/art/fonts/outfit-OFL.txt) disertakan.
+- [Lisensi Godot](../game/art/godot-license.txt) dan [atribusi komponen](../game/art/godot-copyright.txt) tersimpan bersama game. Tidak ada model, audio atau tekstur yang diambil dari permainan atau video referensi.
+
 ## Alur pembuatan aset
 
 Usulan kerja dari bentuk kasar di Blender → uji siluet bersama kapal → tekstur orisinal → ekspor glTF/GLB → periksa skala, pivot, garis air, material dan tampilan pada perangkat. Simpan asal dan izin penggunaan aset audio, font dan model. Periksa tiga gambar dari adegan yang sama sebelum menerima perubahan tampilan.

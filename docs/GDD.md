@@ -1,6 +1,6 @@
 # Boat Wave — Game Design Document
 
-**Version:** 0.4 · **Updated:** 2026-12-13 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.5 · **Updated:** 2026-12-13 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 ## Ringkasan
 
@@ -10,7 +10,7 @@ Pemain mengemudikan kapal kecil di lautan tanpa batas. Dari balik puncak ombak m
 |---|---|
 | Pengalaman | Eksplorasi 3D, simulasi kapal, single-player, endless. Seluruh permainan inti bisa dimainkan offline. |
 | Pemain | Penggemar pelayaran santai yang sesekali ingin menguji kemampuan membaca ombak. |
-| Platform | Android dan iOS dengan sentuhan. Windows, macOS dan Linux dengan keyboard, mouse dan dukungan controller yang direncanakan. |
+| Platform | Android dan iOS dengan sentuhan. Windows, macOS dan Linux dengan keyboard, mouse dan pemetaan controller bawaan. |
 | Kamera | Third-person dari belakang kapal. Zoom masuk sampai sudut pandang kemudi. |
 | Engine | Godot 4 untuk prototipe. Lihat [rancangan teknis](TDD.md). |
 | Arah | Kapal bergaya lukisan, gerak laut semi-realistis, radio lokal. Lihat [panduan seni](ART_DIRECTION.md). |
@@ -46,26 +46,26 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 
 ## Feature index
 
-`designed` berarti aturan awal tersedia. `idea` berarti cakupan tercatat dan detailnya akan dirancang kemudian. Keduanya belum menunjukkan implementasi.
+`implemented` menandai fitur yang dapat dimainkan pada prototipe. `in progress` menandai fitur dengan bagian yang belum terhubung. Batas verifikasi perangkat ada di [roadmap](ROADMAP.md). Setiap desain menautkan implementasi dan pengujian.
 
 | Feature | Status | Scope | Summary | Docs |
 |---|---|---|---|---|
-| Laut | designed | M1 | Gelombang tenang hingga ekstrem, buih, ombak raksasa langka | [design](features/ocean/design.md) |
-| Kapal | designed | M1 | Daya apung, mesin, kemudi, kamera dan pemulihan | [design](features/boat/design.md) |
-| Langit dan cuaca | idea | M2 | Sehari 40 menit, fase bulan, cerah, berawan, hujan, kabut, petir, badai dan laut hening | — |
-| Perjalanan | idea | M2 | Kayu, paus, peti, part, daratan sangat langka dan interaksi dari kapal | — |
-| Menu dan save | idea | M3 | Dua mode, beberapa slot, pengaturan dan penyimpanan lokal | — |
-| Memancing | idea | M3 | Makanan, koleksi, kelangkaan, hadiah dan penjualan | — |
-| Survival | idea | M3 | Konsumsi, perbaikan, suhu, tenggelam dan pemulihan | — |
-| Ekonomi dan armada | idea | M3–M4 | XP, USD, upgrade dan pembelian kapal dari motorboat sampai yacht | — |
-| Navigasi dan NPC | idea | M4 | Radar sebagai minimap, autopilot, kapal NPC langka, barter atau jual beli dan misi opsional | — |
-| Bioma dan misteri | idea | M4 | Tropis, laut dalam, kutub, sabuk badai, laut berkabut, bioluminesensi dan perairan misterius | — |
-| Suasana | idea | M4 | Radio, instrumen, wiper, lampu, klakson, getaran, mesin bisa dimatikan, mode foto dan HUD tersembunyi | — |
-| Monetisasi | idea | M5 | Iklan berhadiah dan pembelian opsional dengan pengujian offline | — |
+| Laut | implemented | M1 | Gelombang tenang hingga ekstrem, buih, ombak raksasa langka | [design](features/ocean/design.md) |
+| Kapal | implemented | M1 | Daya apung, mesin, kemudi, kamera dan pemulihan | [design](features/boat/design.md) |
+| Langit dan cuaca | implemented | M2 | Sehari 40 menit, fase bulan, cerah, berawan, hujan, kabut, petir, badai dan laut hening | [design](features/weather/design.md) |
+| Perjalanan | implemented | M2 | Kayu, paus, peti, part, daratan sangat langka dan interaksi dari kapal | [design](features/exploration/design.md) |
+| Menu dan save | implemented | M3 | Dua mode, beberapa slot, pengaturan dan penyimpanan lokal | [design](features/saves/design.md) |
+| Memancing | implemented | M3 | Makanan, koleksi, kelangkaan, hadiah dan penjualan | [design](features/fishing/design.md) |
+| Survival | implemented | M3 | Konsumsi, perbaikan, suhu, tenggelam dan pemulihan | [design](features/survival/design.md) |
+| Ekonomi dan armada | implemented | M3–M4 | XP, USD, upgrade dan pembelian kapal dari motorboat sampai yacht | [design](features/fleet/design.md) |
+| Navigasi dan NPC | implemented | M4 | Radar sebagai minimap, autopilot, kapal NPC langka, barter atau jual beli dan misi opsional | [design](features/navigation/design.md) |
+| Bioma dan misteri | implemented | M4 | Tropis, laut dalam, kutub, sabuk badai, laut berkabut, bioluminesensi dan perairan misterius | [design](features/biomes/design.md) |
+| Suasana | implemented | M4 | Radio, instrumen, wiper, lampu, klakson, getaran, mesin bisa dimatikan, mode foto dan HUD tersembunyi | [design](features/atmosphere/design.md) |
+| Monetisasi | in progress | M5 | Iklan berhadiah dan pembelian opsional dengan pengujian offline | [design](features/commerce/design.md) |
 
 ## Milestones
 
-Mulai dengan **satu kapal yang menyenangkan untuk dikendalikan di laut kosong**. Lihat [roadmap dan kriteria pengujian](ROADMAP.md) untuk urutan selanjutnya.
+Prototipe 0.1.0 mencakup M1 sampai M4. Uji layanan dan perangkat M5 masih berlangsung. Lihat [roadmap dan kriteria pengujian](ROADMAP.md) untuk urutan selanjutnya.
 
 ## Decisions
 
@@ -82,8 +82,10 @@ Mulai dengan **satu kapal yang menyenangkan untuk dikendalikan di laut kosong**.
 
 - Uji apakah kebutuhan Survival memberi alasan untuk memancing tanpa memotong waktu santai. Tentukan aturan Creative dan pemisahan koleksi antar-mode setelah uji itu.
 - Harga, laju XP, peluang tangkapan, batas iklan, distribusi toko desktop dan daftar perangkat minimum belum ditetapkan. Label `[ASSUMPTION]` menandai usulan yang masih perlu diuji.
-- Jurnal kapten otomatis, statistik seumur permainan dan fenomena seperti aurora atau gerhana masih berupa ide tambahan di luar target prototipe.
+- Jurnal kapten sudah mencatat kejadian per slot. Statistik lintas slot, aurora dan gerhana tetap berupa ide tambahan.
 
 ## Change log
+
+**0.5 (2026-12-13)** — Prototipe Godot 4.8, status 12 fitur, hasil uji dan batas integrasi toko.
 
 **0.4 (2026-12-13)** — Konsolidasi konsep v0.3, lima pilihan arah seni dan referensi laut ke dokumen proyek pertama.

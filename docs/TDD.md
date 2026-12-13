@@ -1,8 +1,15 @@
 # Boat Wave — Technical Design Document
 
-**Rancangan sebelum implementasi · 2026-12-13** · [GDD](GDD.md) · [Roadmap](ROADMAP.md) · [Panduan seni](ART_DIRECTION.md)
+**Rancangan dan hasil prototipe 0.1.0 · 2026-12-13** · [GDD](GDD.md) · [Roadmap](ROADMAP.md) · [Panduan seni](ART_DIRECTION.md)
 
-Godot 4 adalah pilihan awal. Seluruh nama komponen, algoritme, format dan anggaran di bawah merupakan **usulan teknis**. Belum ada proyek Godot, versi minor yang dipatok, pustaka pihak ketiga yang dipasang, atau angka performa terukur.
+[Arsitektur aktual](ARCHITECTURE.md) menjelaskan komponen yang berjalan, penyimpanan dan cara uji. Prototipe memakai Godot 4.8 stable, GDScript, Jolt 3D dan renderer Mobile. Bagian rancangan berikut mempertahankan usulan dan target awal. [Roadmap](ROADMAP.md) mencatat bukti dan keterbatasan masing-masing platform.
+
+## Perbedaan dari usulan awal
+
+- Model dibuat lewat mesh prosedural. Laut menggunakan enam gelombang Gerstner, satu amplop ombak langka dan satu kisi rapat di dekat kapal. CPU menghitung tinggi dan laju vertikal, shader menghitung normal. Kamera mengikuti kapal maupun kemudi.
+- Skema JSON v1 menyimpan pose pemulihan dan penghitung tenggelam dalam snapshot yang sama. Slot terpisah dari preferensi, foto dan hak kosmetik. Pemulihan versi v1 dari cadangan serta penolakan versi lebih tinggi sudah diuji. Belum ada migrasi dari skema produksi sebelumnya.
+- Radio memutar loop OGG dan menampilkan buletin teks lokal. Volume suara luar turun dari kemudi. Penyesuaian frekuensi tinggi serta pengukuran akustik perangkat masih usulan.
+- Layanan komersial memiliki adapter dan penyedia uji. Semua ekspor saat ini berjalan offline tanpa SDK transaksi atau iklan.
 
 ## Batas prototipe
 

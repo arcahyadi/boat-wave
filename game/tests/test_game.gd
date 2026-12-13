@@ -111,7 +111,10 @@ func run_voyage() -> bool:
 	await tap(KEY_X)
 	await frames(360)
 	await tap(KEY_F)
-	check(v.fishing=="wait","cast")
+	check(v.fishing=="wait" and app.line.visible,"cast and rig")
+	await frames(40)
+	var bob: Vector3 = app.line.float_body.position
+	check(absf(bob.y-v.field.height(Vector2(bob.x,bob.z)))<.15,"bobber follows sea height")
 	for i in 500:
 		if v.fishing=="bite" and absf(v.needle()-v.target)<.1:
 			break
@@ -155,10 +158,18 @@ func run_voyage() -> bool:
 	app.hud.stick_center = Vector2(180,730)
 	app.hud.touch = true
 	touch(7,Vector2(180,682),true)
-	check(app.controls.virtual.y<-.75,"touch throttle")
+	check(app.controls.virtual.y<-.75 and app.controls.move().y>.75,"touch forward")
+	await frames(22)
+	check(app.boat.throttle>.3,"touch advances propeller")
+	var cam: ChaseView = app.camera
+	var before := cam.desired
+	touch(8,Vector2(160,340),true)
+	touch(9,Vector2(240,340),true)
+	app.hud.drag(9,Vector2(355,340),Vector2(115,0))
+	check(cam.desired>before+.35 and app.controls.move().y>.75,"pinch while steering")
 	root.size = Vector2i(920,430)
 	await frames(6)
-	check(app.controls.virtual.is_zero_approx() and app.hud.stick_id==-42,"resize clears stick")
+	check(app.controls.virtual.is_zero_approx() and app.hud.stick_id==-42 and app.hud.view_touches.is_empty(),"resize releases stick and pinch")
 	check(app.voyage.slot==2,"resize retains slot")
 	await tap(KEY_ESCAPE)
 	await choose("leave")

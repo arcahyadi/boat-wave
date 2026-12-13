@@ -30,8 +30,18 @@ void fragment() {
 	float eclipse = smoothstep(.031,.033,length(dir-sun_vector-vec3(.068*sin(moon_phase),.0,.0)));
 	base = mix(base, sun_tint*2.1,disc*mix(1.,eclipse,night)*(1.-storm));
 	vec2 p = dir.xz / (h + .09);
-	float stars = texture(grain,p*.095).x;
-	base += vec3(.8,.91,1.) * night * smoothstep(.15,.45,h) * smoothstep(.93,1.,stars);
+	if(night>.015) {
+		vec2 uv_star = dir.xz/(1.+h)*177.;
+		vec2 cell = floor(uv_star);
+		vec2 rand_uv = fract(cell*vec2(.1031,.1030));
+		rand_uv += dot(rand_uv,rand_uv.yx+19.19);
+		vec2 jitter = fract(rand_uv*rand_uv.yx+rand_uv);
+		float seed = fract(jitter.x*47.+jitter.y*2.11);
+		float d = length(fract(uv_star)-.17-.66*jitter);
+		float star = (1.-smoothstep(.005,.088+seed*.052,d))*smoothstep(.89,.99,seed);
+		vec3 hue = mix(vec3(.47,.64,1.),vec3(1.,.88,.66),jitter.x);
+		base += hue*night*smoothstep(.04,.25,h)*star*(.62+.25*sin(2.*cloud_time+seed*846.));
+	}
 	vec2 scroll = vec2(.003,.001)*cloud_time;
 	vec2 uv = p*.108 + scroll;
 	float c = texture(grain,uv).b;

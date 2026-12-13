@@ -43,7 +43,14 @@ func make(kind: String, mat: Material) -> MeshInstance3D:
 			for s: float in [-1.,1.]:
 				oval(Vector3(2.*s,-.45,-1.),Vector3(.7,.24,2.8),c,8,5,Basis(Vector3.UP,s*.61))
 				oval(Vector3(s*1.1,.48,5.89),Vector3(1.42,.24,.59),c,8,5,Basis(Vector3.UP,-.29*s))
-				oval(Vector3(1.52*s,.12,-4.),Vector3(.07,.08,.1),DARK)
+				oval(Vector3(1.71*s,.12,-3.74),Vector3(.105,.118,.13),Color("0c1e2a"))
+				for i in 6:
+					var z := -6.79+i*.54
+					var radius := sqrt(1.-pow((z+1.55)/5.8,2.))
+					var p := Vector3(s*1.29*radius,1.17*radius,z)
+					oval(p,Vector3(.119,.094,.138),Color("657583"),6,3)
+				rod(Vector3(1.62*s,-.31,-4.71),Vector3(.45*s,-.3,-7.11),.051,Color("182433"),5)
+			oval(Vector3(0,1.596,-3.19),Vector3(.17,.046,.22),Color("182433"))
 			tri(Vector3(0,1.2,.03),Vector3(0,1.94,1.6),Vector3(0,.9,2.6),c)
 		"island","beacon":
 			land(kind=="beacon")

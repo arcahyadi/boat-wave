@@ -29,3 +29,11 @@ Buka [panduan proyek](AGENTS.md) dan [roadmap](docs/ROADMAP.md) sebelum melanjut
 - Adapter layanan opsional nonaktif secara bawaan. Dukungan simulasi untuk iklan sukarela, empat part, cat Surya dan pemulihan kosmetik. Batas satu jam dan nilai bonus berstatus [ASSUMPTION]. Tidak ada SDK, ID toko, iklan atau pembayaran riil yang terpasang.
 - Windows x64, Godot 4.8 stable. Headless test_services 13/13, test_game 26/26 lalu 3/3 setelah proses baru, test_ui_layout 950/950. Vulkan Intel UHD 750 test_album 41/41, gambar spesies 490×855 dan 1024×576 diperiksa. Audio Dummy lulus.
 - Berikutnya perjelas proses memancing di laut, uji kontrol dan peristiwa, perbarui dokumentasi, lalu ekspor ulang. Perangkat mobile fisik, macOS, iOS dan Linux belum diuji.
+
+## 13 Desember 2026 · Kandidat prototipe 0.1.0
+
+- Gas stik sentuh kini mengikuti gerakan ke atas. Cubit dengan dua jari mengubah zoom. Uji integrasi memeriksa respons mesin dan pelepasan input saat rotasi. Panel kemudi memiliki kompas dan lima jarum, pelampung mengikuti air, paus berenang dan menyembur, ada peringatan puncak ombak, informasi radio, cahaya malam, serta splash buatan proyek.
+- Godot 4.8 stable 6b1d9928d, Windows x64, Intel UHD 750 Vulkan. tools/test.ps1 -Graphics -Long lulus. Pemeriksaan CPU 6.000 titik, galat maksimum 0,00169 m. Koreksi skala pembacaan GPU diuji dengan 55.296 titik pada 224×224, 224×392, 392×224, selisih maksimum 0,015 m. Playthrough 29 + 3, album 41, voyage 27, layanan 13, tata letak 950. Kontrol negatif keluar 1 sesuai harapan.
+- 144.000 langkah Creative menempuh 9.557,4 m dengan 9 pergantian acuan. Lompatan maksimum 0,136 m, lokasi aktif puncak 45, memori statis 105,2 → 105,6 MiB. Dokumentasi 41 berkas lulus tanpa kesalahan atau peringatan.
+- EXE Windows berjalan 300 frame headless tanpa error. Linux ELF, macOS ZIP, Android APK debug dan proyek Xcode diekspor. APK arm64-v8a dan x86_64 terverifikasi v2/v3. AAPT2 mengingatkan alias themed_icon yang tidak dipakai manifest. Ikon adaptif utama punya tiga lapisan. Tidak ada izin internet. Android 15 virtual mulai disiapkan. Belum ada pengujian ponsel, controller fisik, Linux, macOS, iOS ataupun toko produksi.
+- Lanjutkan verifikasi interaktif paket, uji emulator Android, pelaporan hasil, dan paket distribusi lokal. Jangan menyertakan SDK, kunci atau biner dalam Git.
