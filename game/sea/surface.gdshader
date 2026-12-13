@@ -66,7 +66,9 @@ void fragment(){
 	float churn = (1.-smoothstep(.02,1.25+.075*span,side))*smoothstep(1.8,3.1,aft)*(1.-smoothstep(3.,5.+speed*14.,aft));
 	float wake = speed*(trail+churn*.84);
 	float cell = mix(chop.a,flecks.a,.38);
-	float breaker = (squeeze-.14)*2.7*whitecaps + storm*.09;
+	float breaker = (squeeze-.122)*2.9*whitecaps + storm*.13;
+	float cushion = 1.-smoothstep(.0,.24,abs(length(vec2(side/1.14,(aft+.08)/2.91))-1.));
+	wake += cushion*(.3+.16*swell.b);
 	float amount = max(breaker,wake) + (swell.b-.5)*.41 + (chop.b-.5)*.37;
 	float lace = smoothstep(.02,.21,amount-cell*.62);
 	float foam = clamp(lace*.86+smoothstep(.4,.74,amount)*.4,0.,1.);

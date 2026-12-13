@@ -3,11 +3,38 @@ extends SceneTree
 # Run the playable scene with a real renderer. Store captures in a caller-selected QA folder.
 func _initialize() -> void:
 	await process_frame
-	var game: Node = load("res://main.tscn").instantiate()
+	var game = load("res://main.tscn").instantiate()
+	var args := OS.get_cmdline_user_args()
+	game.saves = SlotStore.new(args[0].get_base_dir().path_join("capture-"+str(Time.get_ticks_usec())))
 	root.add_child(game)
 	current_scene = game
-	var args := OS.get_cmdline_user_args()
-	for frame in 8:
+	if args.size()>1 and args[1]!="title":
+		game.new_creative = "creative" in args
+		game.begin(1,false,1087)
+		game.hud.toast_time = 0.
+		if "touch" in args:
+			game.prefs.touch = true
+		if "helm" in args:
+			game.camera.desired = 1.
+		if "rough" in args:
+			game.voyage.sky.override_state = 5
+			game.voyage.sky.climate = MarineWeather.CLIMATES[5]
+			game.voyage.sky.force_day(9.)
+		if "ride" in args:
+			Input.action_press("ahead")
+		if "cast" in args:
+			game.pressed("cast")
+			game.voyage.fish_step(6.)
+		if "debug" in args:
+			game.ocean.toggle_markers()
+		if "npc" in args:
+			game.world.sandbox("island",Vector2(-20,-89))
+			game.world.sandbox("whale",Vector2(9,-21))
+		if args[1] in DeckUI.HEADINGS:
+			game.ui.show_page(args[1])
+	elif "touch" in args:
+		game.prefs.touch = true
+	for frame in (148 if "ride" in args else 12):
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()

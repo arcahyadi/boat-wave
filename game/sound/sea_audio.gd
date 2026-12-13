@@ -1,0 +1,79 @@
+class_name SeaAudio
+extends Node
+
+const DIAL := ["","lofi","piano","guitar","score","signal","signal"]
+var loops := {}
+var effects := {}
+var last_fish := ""
+var whale_time := 0.
+var was_silent := false
+
+func _ready() -> void:
+	for clip in ["ocean","motor","wind","rain","lofi","piano","guitar","score","signal","click","bite","horn","thunder","whale","slam"]:
+		var player := AudioStreamPlayer.new()
+		player.name = clip
+		player.bus = &"Master"
+		var stream := load("res://sound/"+clip+".ogg") as AudioStreamOggVorbis
+		if stream==null:
+			continue
+		player.stream = stream
+		player.volume_db = -65.
+		add_child(player)
+		if clip in ["click","bite","horn","thunder","whale","slam"]:
+			player.max_polyphony = 2
+			effects[clip] = player
+		else:
+			stream.loop = true
+			loops[clip] = player
+
+func play(id: String, gain := .36) -> void:
+	if effects.has(id):
+		var p: AudioStreamPlayer = effects[id]
+		if p.playing and id in ["horn","whale"]:
+			return
+		p.volume_linear = gain
+		p.play()
+
+func _level(id: String, target: float, speed: float, pitch := 1.) -> void:
+	var p: AudioStreamPlayer = loops[id]
+	if not p.playing and target<.001:
+		return
+	if not p.playing:
+		p.play()
+	p.volume_linear = lerpf(p.volume_linear,target,speed)
+	p.pitch_scale = lerpf(p.pitch_scale,pitch,speed)
+	if target<=0. and p.volume_linear<.001:
+		p.stop()
+
+func mix_voyage(dt: float, game) -> void:
+	var v: Voyage = game.voyage
+	var b: Skiff = game.boat
+	var active: bool = game.playing and game.page=="" and not game.hud.photo
+	var moving := clampf(b.speed/8.,0.,1.)
+	var gas := absf(b.throttle)
+	var s := 1.-exp(-dt*4.)
+	var cabin := .70 if game.camera.zoom>.85 else 1.
+	var wash := (.22+moving*.23+v.sky.climate.y*.17)*cabin
+	_level("ocean",wash if active else .16,s)
+	_level("wind",(.023+v.sky.climate.y*.28)*cabin if active else .0,s)
+	_level("motor",(.1+.18*gas)*cabin if active and b.engine else .0,s,.75+gas*.9+moving*.23)
+	_level("rain",v.sky.rain*.56 if active else .0,s)
+	var station: String = DIAL[game.prefs.music]
+	for id in ["lofi","piano","guitar","score","signal"]:
+		var gain := .0
+		if id==station:
+			gain = .19 if station=="signal" else .36
+		if id=="signal" and v.sky.event=="signal" and station!="":
+			gain = .22
+		_level(id,gain,1.-exp(-dt*2.),1.+v.sky.climate.y*.076 if id=="score" else 1.)
+	if active:
+		if last_fish!=v.fishing and v.fishing=="bite":
+			play("bite")
+		last_fish = v.fishing
+		if v.sky.thunder:
+			v.sky.thunder = false
+			play("thunder",.54)
+		whale_time -= dt
+		if whale_time<0. and game.world.sighting.get("kind")=="whale":
+			play("whale",.21)
+			whale_time = 23.
