@@ -10,6 +10,32 @@
 | M4 | Dunia, koleksi dan armada yang lebih beragam | Apakah eksplorasi tetap menarik tanpa misi wajib? |
 | M5 | Kandidat rilis di lima platform | Apakah layanan opsional bisa gagal tanpa merusak perjalanan? |
 
+## Prototipe visual
+
+**Usulan sebelum menuntaskan M5 [ASSUMPTION].** Uji [arah baru](ART_DIRECTION.md) pada perahu motor awal di Godot 4.8 dengan renderer Mobile. Mulai dengan model dan kamera yang ada agar pengaruh cahaya, air dan bahan bisa dinilai tersendiri. Gunakan kegiatan khas Boat Wave seperti memancing di air tenang, mendekati peti saat senja dan menghindari kayu terapung saat badai malam.
+
+| Urutan | Yang disiapkan | Syarat untuk lanjut |
+|---|---|---|
+| 1. Perbandingan awal | Rekam versi 0.1.0 dengan seed, posisi, masukan, waktu, cuaca, resolusi dan kualitas yang dicatat. Gunakan salinan slot. | Lintasan yang sama bisa diulang dari buritan dan kemudi. Simpan hasil pengukuran sebelum mengganti tampilan. |
+| 2. Laut dan cahaya | Kerjakan warna langit, kedalaman air, pantulan dan bayangan. Perhalus buih di puncak, jejak mesin dan percikan saat benturan. | Periksa tiga kondisi dari posisi kamera yang sama. Buih mengikuti puncak fisik. Ulangi [uji keselarasan](TDD.md#permukaan-air) setelah pindah sektor dan berganti kualitas. |
+| 3. Bahan dan cuaca | Bedakan bahan kering dan basah pada model yang sama. Padukan cahaya panel, hujan dan kabut. Uji HUD aktif dan tersembunyi. | Pemilik bisa menilai perbedaan tampilan tanpa perubahan bentuk kapal. Pemain tetap bisa memancing, membaca arah dan melihat rintangan di antara kilat. |
+| 4. Kapal dan kamera | Sesuaikan desain perahu dengan fungsi, posisi joran, panel dan [kaca lipat](features/atmosphere/design.md#kaca-depan-perahu-awal). | [Uji kaca](features/atmosphere/testing.md) dan [uji kamera](features/boat/testing.md) lulus. Pandangan ke puncak berikutnya tetap terbuka saat berpindah dari buritan ke kemudi. |
+| 5. Penilaian | Sajikan [gambar sebelum dan sesudah](ART_DIRECTION.md#alur-pembuatan-aset), rekaman gameplay tanpa potongan saat mendaki ombak dan prototipe yang bisa dimainkan. | Pemilik menilai kehangatan saat tenang, skala badai dan kenyamanan kemudi. Perbaiki bagian yang gagal sebelum memperluas ke armada dan bioma lain. |
+
+**Layar dan biaya render.** Bandingkan portrait dengan sentuhan, landscape dan desktop. Pertahankan bentuk ombak, siluet kapal, bidang sapuan wiper serta keterbacaan peringatan di semua tingkat. Gunakan tingkat kualitas laut yang sudah tersedia.
+
+| Kualitas | Prioritas visual yang diuji [ASSUMPTION] |
+|---|---|
+| Rendah | Bedakan air dalam, lereng dan puncak melalui warna, kilau sederhana dan buih dekat kapal. Jaga nuansa hangat dengan cahaya langit dan panel. |
+| Sedang | Tambahkan detail riak, bayangan dekat, pantulan pada bahan basah dan percikan saat haluan menghantam air. |
+| Tinggi | Uji pantulan yang lebih rinci, jejak buih yang bertahan lebih lama dan kabut berlapis. Ukur biaya tiap efek secara terpisah. |
+
+[Pengukuran lintasan](../game/tests/bench.gd) memberi rata-rata dan persentil ke-95 waktu frame. Ukur juga saat memandang dari kemudi dalam hujan. Jika melampaui [anggaran per perangkat](TDD.md#performa-dan-build), kurangi pantulan, jumlah percikan dan bayangan jauh lalu ulangi lintasan. Catat hasil ponsel fisik secara terpisah.
+
+**Batas tahap pertama.** Pertahankan ekonomi, indeks armada, kendali kapal, fisika ombak dan progres offline. Tunda perubahan menyeluruh pada menu, armada, NPC dan bioma hingga prototipe dinilai. Persyaratan perangkat dan layanan pada [M5](#m5--kesiapan-rilis) tetap berlaku.
+
+**Validasi warna dan tinggi air.** [Uji GPU](../game/tests/test_gpu.gd) membaca tinggi gelombang dari warna yang dihasilkan [shader pengukuran](../game/tests/water_probe.gdshader). Pisahkan koreksi warna sinematik dari keluaran pengukuran. Periksa juga gambar permainan biasa untuk memastikan buih dan badan kapal sejajar dengan gelombang yang diukur.
+
 ## Hasil terukur pada Windows
 
 Godot 4.8 stable, Windows x64, Vulkan Mobile, Intel UHD 750. Perintah `.\tools\test.ps1 -Graphics -Long` menyatukan pengujian headless dan GPU.

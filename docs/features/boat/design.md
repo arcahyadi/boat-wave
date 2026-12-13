@@ -1,6 +1,6 @@
 # Kendali kapal dan kamera
 
-**Status:** implemented · **Updated:** 2026-12-13 · [GDD](../../GDD.md) · [Laut](../ocean/design.md)
+**Status:** changed — code pending · **Updated:** 2026-12-13 · [GDD](../../GDD.md) · [Laut](../ocean/design.md)
 
 Pemain mengatur tenaga dan haluan untuk mendaki ombak. Kapal yang sama harus terasa berbeda ketika menghantam puncak dari depan, menyerong, atau menerima gelombang dari samping.
 
@@ -11,6 +11,12 @@ Pemain mengatur tenaga dan haluan untuk mendaki ombak. Kapal yang sama harus ter
 3. Mulai dari belakang kapal. Zoom mendekat melewati buritan hingga posisi kemudi. Zoom keluar mengembalikan pandangan buritan. Peredaman gerak kamera menjaga cakrawala tetap terbaca.
 4. [ASSUMPTION] Saat air masuk mencapai kapasitas lambung di Survival, catat satu kejadian tenggelam. Kapal terbalik yang belum kemasukan cukup air masih dapat kembali tegak.
 5. Pulihkan di koordinat horizontal yang sama, tegak di permukaan saat ini. Kurangi sedikit saldo dan part lepas. [ASSUMPTION] Pertahankan kapal, upgrade terpasang, kosmetik, koleksi dan level. Pulihkan kendali sebelum bahaya aktif kembali.
+
+## Perahu awal
+
+Perahu motor awal mendapat [kaca depan lipat](../atmosphere/design.md#kaca-depan-perahu-awal). Tentukan bentuk lambung, ruang kemudi dan posisi perlengkapan berdasarkan kebutuhan berlayar dan memancing. Dari buritan pemain bisa mengikuti gerak joran dan ombak. Dari kemudi, roda, kompas dan jarum bergerak sesuai keadaan kapal. Sepanjang zoom, kamera harus bebas dari perlengkapan, kaca dan bingkai, termasuk ketika haluan terangkat.
+
+Perubahan bentuk mengikuti garis apung dan titik tumpu kapal yang ada. Pertahankan kelas awal, warna pilihan pemain, harga, upgrade, daya apung dan respons kemudi. Kapal nelayan berikutnya tetap kelas tersendiri. Lihat [panduan seni](../../ART_DIRECTION.md#kapal-dan-dunia).
 
 ## Angka uji awal
 
@@ -29,6 +35,7 @@ Saat orientasi berubah, lepaskan input sentuh yang kehilangan kontak. Saat tengg
 
 ## History
 
+- 2026-12-13 — D-007 dan D-008 mempertahankan kebebasan desain kapal dan menambahkan kaca lipat pada perahu awal. Prototipe 0.1.0 masih memakai kaca tetap.
 - 2026-12-13 — Prototipe Godot 4.8 berfungsi di Windows. Lihat hasil uji dan batas pengukuran pada tautan di atas.
 
 - 2026-12-13 — Rancangan awal untuk D-003 dan D-004. Besaran penalti akan diuji bersama ekonomi Survival.

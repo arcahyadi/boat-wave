@@ -1,6 +1,6 @@
 # Boat Wave — Game Design Document
 
-**Version:** 0.5 · **Updated:** 2026-12-13 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.6 · **Updated:** 2026-12-13 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 ## Ringkasan
 
@@ -13,7 +13,7 @@ Pemain mengemudikan kapal kecil di lautan tanpa batas. Dari balik puncak ombak m
 | Platform | Android dan iOS dengan sentuhan. Windows, macOS dan Linux dengan keyboard, mouse dan pemetaan controller bawaan. |
 | Kamera | Third-person dari belakang kapal. Zoom masuk sampai sudut pandang kemudi. |
 | Engine | Godot 4 untuk prototipe. Lihat [rancangan teknis](TDD.md). |
-| Arah | Kapal bergaya lukisan, gerak laut semi-realistis, radio lokal. Lihat [panduan seni](ART_DIRECTION.md). |
+| Arah | Semi-realistis sinematik. Pelayaran tenang terasa hangat, badai menonjolkan skala ombak dari dek kapal kecil. Lihat [panduan seni](ART_DIRECTION.md). |
 
 ## Prinsip desain
 
@@ -46,12 +46,12 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 
 ## Feature index
 
-`implemented` menandai fitur yang dapat dimainkan pada prototipe. `in progress` menandai fitur dengan bagian yang belum terhubung. Batas verifikasi perangkat ada di [roadmap](ROADMAP.md). Setiap desain menautkan implementasi dan pengujian.
+`implemented` menandai fitur yang dapat dimainkan pada prototipe. `changed — code pending` berarti rancangan sudah berubah dan prototipe masih memakai perilaku lama. `in progress` menandai fitur dengan bagian yang belum terhubung. Batas verifikasi perangkat ada di [roadmap](ROADMAP.md).
 
 | Feature | Status | Scope | Summary | Docs |
 |---|---|---|---|---|
 | Laut | implemented | M1 | Gelombang tenang hingga ekstrem, buih, ombak raksasa langka | [design](features/ocean/design.md) |
-| Kapal | implemented | M1 | Daya apung, mesin, kemudi, kamera dan pemulihan | [design](features/boat/design.md) |
+| Kapal | changed — code pending | M1 | Daya apung, mesin, kemudi, kamera dan pemulihan. Kaca lipat pada perahu awal | [design](features/boat/design.md) |
 | Langit dan cuaca | implemented | M2 | Sehari 40 menit, fase bulan, cerah, berawan, hujan, kabut, petir, badai dan laut hening | [design](features/weather/design.md) |
 | Perjalanan | implemented | M2 | Kayu, paus, peti, part, daratan sangat langka dan interaksi dari kapal | [design](features/exploration/design.md) |
 | Menu dan save | implemented | M3 | Dua mode, beberapa slot, pengaturan dan penyimpanan lokal | [design](features/saves/design.md) |
@@ -60,12 +60,12 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 | Ekonomi dan armada | implemented | M3–M4 | XP, USD, upgrade dan pembelian kapal dari motorboat sampai yacht | [design](features/fleet/design.md) |
 | Navigasi dan NPC | implemented | M4 | Radar sebagai minimap, autopilot, kapal NPC langka, barter atau jual beli dan misi opsional | [design](features/navigation/design.md) |
 | Bioma dan misteri | implemented | M4 | Tropis, laut dalam, kutub, sabuk badai, laut berkabut, bioluminesensi dan perairan misterius | [design](features/biomes/design.md) |
-| Suasana | implemented | M4 | Radio, instrumen, wiper, lampu, klakson, getaran, mesin bisa dimatikan, mode foto dan HUD tersembunyi | [design](features/atmosphere/design.md) |
+| Suasana | changed — code pending | M4 | Radio, instrumen, kaca lipat dan wiper, lampu, klakson, getaran, mesin, mode foto dan HUD tersembunyi | [design](features/atmosphere/design.md) |
 | Monetisasi | in progress | M5 | Iklan berhadiah dan pembelian opsional dengan pengujian offline | [design](features/commerce/design.md) |
 
 ## Milestones
 
-Prototipe 0.1.0 mencakup M1 sampai M4. Uji layanan dan perangkat M5 masih berlangsung. Lihat [roadmap dan kriteria pengujian](ROADMAP.md) untuk urutan selanjutnya.
+Prototipe 0.1.0 mencakup M1 sampai M4 dengan tampilan lama. Uji layanan dan perangkat M5 masih berlangsung. [Rencana prototipe visual](ROADMAP.md#prototipe-visual) menjelaskan cara menilai arah baru sebelum menerapkannya ke seluruh armada.
 
 ## Decisions
 
@@ -77,6 +77,8 @@ Prototipe 0.1.0 mencakup M1 sampai M4. Uji layanan dan perangkat M5 masih berlan
 | D-004 | 2026-12-13 | Portrait bawaan mobile, landscape didukung | Landscape saja | Pilihan pengguna untuk dua cara memegang perangkat | [Komposisi](ART_DIRECTION.md#komposisi) |
 | D-005 | 2026-12-13 | Horor atmosferis tanpa bahaya langsung | Makhluk menyerang | Pertahankan suasana santai | [Suara](ART_DIRECTION.md#suara) |
 | D-006 | 2026-12-13 | Permainan inti offline, layanan toko opsional | Ketergantungan koneksi | Perjalanan tetap tersedia tanpa jaringan | [Data lokal](TDD.md#penyimpanan-dan-layanan) |
+| D-007 | 2026-12-13 | Visual semi-realistis sinematik, hangat saat tenang. Storm Run hanya acuan visual | Gaya lukisan awal | Pemilik ingin kualitas cahaya, air dan bahan serupa. Bentuk kapal dan dunia mengikuti kebutuhan Boat Wave | [Panduan seni](ART_DIRECTION.md) · [Kapal](features/boat/design.md) |
+| D-008 | 2026-12-13 | Kaca depan perahu awal bisa dilipat dan dinaikkan saat hujan | Tanpa kaca atau kaca pendek tetap | Pemilik ingin pandangan terbuka sekaligus perlindungan saat hujan | [Kaca depan](features/atmosphere/design.md#kaca-depan-perahu-awal) |
 
 ## Hal yang masih terbuka
 
@@ -85,6 +87,8 @@ Prototipe 0.1.0 mencakup M1 sampai M4. Uji layanan dan perangkat M5 masih berlan
 - Jurnal kapten sudah mencatat kejadian per slot. Statistik lintas slot, aurora dan gerhana tetap berupa ide tambahan.
 
 ## Change log
+
+**0.6 (2026-12-13)** — Arah visual baru dan kaca lipat pada perahu awal. Tahap perencanaan, versi game tetap 0.1.0.
 
 **0.5 (2026-12-13)** — Prototipe Godot 4.8, status 12 fitur, hasil uji dan batas integrasi toko.
 
