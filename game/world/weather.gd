@@ -11,7 +11,7 @@ const DAY := 2400.0
 var time := 0.0
 var start_hour := 16.4
 var region := 0
-var hour := 0.0
+var hour := 16.4
 var day := 1
 var state := 0
 var override_state := -1
@@ -59,9 +59,10 @@ func step(dt: float, field: SeaField, chart: OceanChart, pos: Vector2) -> void:
 	day = 1+floori((time+start_hour*DAY/24.)/DAY)
 	hour = fposmod(start_hour+time*24./DAY,24.)
 	night = hour<6.0 or hour>=18.0
+	var last_region := region
 	region = chart.region(field.offset_x+pos.x,field.offset_z+pos.y)
 	var period := floori(time/155.)
-	if period != weather_id or time<.1:
+	if period!=weather_id or time<.1 or last_region!=region or dt==0.:
 		weather_id = period
 		upcoming = _roll(chart,period+1)
 	state = override_state if override_state>=0 else _roll(chart,period)

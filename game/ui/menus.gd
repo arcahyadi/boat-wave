@@ -7,7 +7,7 @@ const HEADINGS := {"new":"New","continue":"Continue","credit":"Credit","settings
 	"fish":"Koleksi ikan","job":"Misi opsional","nav":"Instrumen","radio":"Radio kabin",
 	"sandbox":"Atur lautan","trade":"Bertukar bekal","island":"Pulau karang","manual":"Cara bermain",
 	"buy":"Pilih peningkatan","log":"Catatan kapten","badges":"Pencapaian","photos":"Foto pelayaran",
-	"creatures":"Tambah objek","shop":"Kantor dermaga"}
+	"creatures":"Tambah objek","shop":"Kantor dermaga","species":"Lembar spesies"}
 var app
 var v: Voyage
 var list: VBoxContainer
@@ -23,6 +23,8 @@ var default_button := ""
 var focus_key := ""
 var scroll_value := 0
 var picked_upgrade := ""
+var picked_fish := 0
+var photo_index := 0
 var erase_slot := 0
 var just_touched := false
 
@@ -214,6 +216,16 @@ func panel_screen() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation",9)
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not is_instance_valid(scroll):
+		return
+	var step := int(event.is_action_pressed("ui_page_down",true))-int(event.is_action_pressed("ui_page_up",true))
+	if step==0 and live_focus()=="back":
+		step = int(event.is_action_pressed("ui_down",true))-int(event.is_action_pressed("ui_up",true))
+	if step!=0:
+		scroll.scroll_vertical += step*roundi(scroll.size.y*.7)
+		get_viewport().set_input_as_handled()
+
 func _choose(key: String) -> void:
 	app.pressed(key)
 
@@ -265,7 +277,13 @@ func rows() -> void:
 			pair("radio","Radio kabin","settings","Settings")
 			row("save","Save","Slot %d   ·   Disimpan di perangkat ini"%v.slot,"save")
 			row("manual","Cara bermain","","book")
+			if app.harbor.available():
+				row("shop","Kantor dermaga","Kosmetik dan bantuan opsional","anchor")
 			row("leave","Simpan & kembali ke judul")
+		"photos":
+			photo_rows()
+		"shop":
+			shop_rows(d)
 		"settings":
 			var p: Dictionary = app.prefs
 			subheading("Audio   ·   %d%%"%roundi(p.volume*100))
@@ -292,10 +310,55 @@ func rows() -> void:
 			note("Buka Instrumen untuk kontrol tambahan. Di Creative kamu juga bisa mengubah waktu dan cuaca atau memunculkan objek.")
 		"gear","buy","fleet","skin","hold","trade","island":
 			economy_rows(d)
-		"journal","fish","log","job","badges":
+		"journal","fish","species","log","job","badges":
 			log_rows(d)
 		"nav","sandbox","creatures","radio":
 			bridge_rows(d)
+
+func photo_rows() -> void:
+	var files: PackedStringArray = app.saves.photos()
+	if files.is_empty():
+		note("Belum ada foto. Pilih Mode foto untuk menghentikan waktu dan mengatur sudut pengambilan gambar.",Ink.PAPER)
+		note("Paus yang terlihat di dekat kapal bisa memberi hadiah untuk foto pertamanya.")
+	else:
+		photo_index = posmod(photo_index,files.size())
+		var file := files[photo_index]
+		var stamp := file.get_file().trim_prefix("BoatWave-").get_basename().split("-")[0]
+		var date := Time.get_datetime_string_from_unix_time(int(stamp),true)
+		note("%d / %d    ·    %s UTC"%[photo_index+1,files.size(),date],Ink.MINT)
+		var img := Image.load_from_file(file)
+		if img!=null and not img.is_empty():
+			var frame := TextureRect.new()
+			frame.texture = ImageTexture.create_from_image(img)
+			frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			frame.custom_minimum_size.y = 316.
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			list.add_child(frame)
+		else:
+			note("Berkas ini tidak dapat dibuka.")
+		if files.size()>1:
+			pair("album:-1","Lebih baru","album:1","Lebih lama")
+	row("photo","Mode foto","","camera","",true)
+
+func shop_rows(d: Dictionary) -> void:
+	var service: HarborServices = app.harbor
+	if not service.available():
+		note("Kantor belum tersambung. Semua kapal, part dan cat tetap tersedia lewat permainan.",Ink.MINT)
+		return
+	note("Semua pilihan di sini opsional. Harga toko menggunakan uang asli. Saldo kapal hanya digunakan di dalam game.")
+	var busy := service.pending!=""
+	if busy:
+		note("Menunggu konfirmasi…",Ink.GOLD)
+	if service.may_offer_ad():
+		row("offer:"+HarborServices.REWARD,"Tonton iklan","Hadiah sekali per jam di Survival.","collect","+$25",false,busy)
+	var paint_price := service.price(HarborServices.PAINT)
+	if not service.owns_paint() and HarborServices.DAWN not in d.skins and not d.creative and paint_price!="":
+		row("offer:"+HarborServices.PAINT,"Cat Surya","Bisa juga dibuka dengan saldo kapal.","vessel",paint_price,false,busy)
+	var boost_price := service.price(HarborServices.BOOST)
+	if not d.creative and boost_price!="":
+		row("offer:"+HarborServices.BOOST,"4 part","Untuk slot aktif ini saja.","gear",boost_price,false,busy)
+	row("offer:restore","Pulihkan cat yang dibeli","","anchor","",false,busy)
 
 func status() -> void:
 	var d := v.d
@@ -364,6 +427,7 @@ func log_rows(d: Dictionary) -> void:
 		"journal":
 			status()
 			row("fish","Koleksi ikan","Spesies yang pernah ditangkap","fish","%d / %d"%[d.records.size(),Catalog.FISH.size()])
+			row("photos","Foto pelayaran","Album lokal perangkat ini","camera")
 			row("job","Misi opsional","","compass")
 			row("log","Catatan kapten","","book")
 			row("badges","Pencapaian","","anchor","%d / %d"%[d.awards.size(),Catalog.BADGES.size()])
@@ -381,8 +445,23 @@ func log_rows(d: Dictionary) -> void:
 				if seen:
 					var record: Dictionary = d.records[str(i)]
 					details = "%d kali   ·   Rekor %.2f kg   ·   $%d"%[record.n,record.kg,info[3]]
-				var btn := row("entry:%d"%i,title,details,"fish",Catalog.RARITY[info[1]],false,true)
+				var btn := row("entry:%d"%i,title,details,"fish",Catalog.RARITY[info[1]])
+				btn.tint = Color(Catalog.INKS[info[1]])
 				btn.tooltip_text = Catalog.RARITY[info[1]]
+		"species":
+			var info: Array = Catalog.FISH[picked_fish]
+			var seen: bool = d.records.has(str(picked_fish))
+			var place: String = OceanChart.BIOMES[info[2]] if info[2]>=0 else "Semua laut"
+			list.add_child(FishPrint.new(picked_fish,seen))
+			note(info[0] if seen else "Belum ditemukan",Ink.PAPER,24)
+			note(Catalog.RARITY[info[1]]+"    /    "+place,Color(Catalog.INKS[info[1]]),18)
+			if seen:
+				var record: Dictionary = d.records[str(picked_fish)]
+				note("Ditangkap %d kali    ·    Rekor %.2f kg"%[record.n,record.kg])
+				note("Nilai jual $%d    ·    Pedagang %s"%[info[3],Catalog.usd(info[3]*125)])
+			else:
+				note("Cobalah memancing di habitat ini saat hujan atau malam hari untuk memperbesar peluang mendapat ikan langka.")
+			pair("pagefish:-1","Sebelumnya","pagefish:1","Berikutnya")
 		"log":
 			for entry in d.log:
 				note(entry,Ink.PAPER)

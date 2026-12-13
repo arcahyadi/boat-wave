@@ -22,3 +22,10 @@ Buka [panduan proyek](AGENTS.md) dan [roadmap](docs/ROADMAP.md) sebelum melanjut
 - Simulasi headless 144.000 langkah pada 60 Hz melintasi 9.557,4 m, 4 wilayah, 6 cuaca, 9 perpindahan origin. Langkah maksimum 0,136 m. Memori statis 103,9 → 104,5 MiB. Alur dua proses lulus 23 + 3 pemeriksaan. Uji audio Dummy memverifikasi pemutaran dan penghentian loop OGG.
 - Sky quad menggantikan pembaruan radiance yang tidak diperlukan. Sebelum efek hujan, median waktu GPU pengukuran Vulkan 1280×720 turun dari 10,26 ke 7,29 ms. Komposisi portrait dan landscape serta efek kaca, hujan dan lampu diperiksa pada Windows.
 - APK debug berhasil ditandatangani dan diverifikasi. tools/export.ps1 sekarang memeriksa proyek Xcode saat ekspor iOS. Perlu ekspor ulang semua target setelah perubahan akhir, uji monetisasi tanpa transaksi nyata dan sinkronisasi dokumen.
+
+### 13 Desember 2026 · Buku pelaut dan layanan opsional
+
+- Koleksi menampilkan 31 spesies, ilustrasi, habitat dan rekor. Album PNG perangkat bisa dibuka dari Buku pelaut. Foto paus memberi bonus sekali per ID per perjalanan.
+- Adapter layanan opsional nonaktif secara bawaan. Dukungan simulasi untuk iklan sukarela, empat part, cat Surya dan pemulihan kosmetik. Batas satu jam dan nilai bonus berstatus [ASSUMPTION]. Tidak ada SDK, ID toko, iklan atau pembayaran riil yang terpasang.
+- Windows x64, Godot 4.8 stable. Headless test_services 13/13, test_game 26/26 lalu 3/3 setelah proses baru, test_ui_layout 950/950. Vulkan Intel UHD 750 test_album 41/41, gambar spesies 490×855 dan 1024×576 diperiksa. Audio Dummy lulus.
+- Berikutnya perjelas proses memancing di laut, uji kontrol dan peristiwa, perbarui dokumentasi, lalu ekspor ulang. Perangkat mobile fisik, macOS, iOS dan Linux belum diuji.

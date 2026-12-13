@@ -9,6 +9,7 @@ var world := Encounters.new()
 var atmosphere := WeatherFX.new()
 var voyage := Voyage.new()
 var saves := SlotStore.new()
+var harbor: HarborServices
 var prefs: Dictionary
 var ui := DeckUI.new()
 var hud := WheelHUD.new()
@@ -46,6 +47,9 @@ func _ready() -> void:
 	hud.app = self
 	ui_layer.add_child(ui)
 	ui_layer.add_child(hud)
+	harbor = HarborServices.new(saves,_active_voyage,save_game.bind(false))
+	harbor.notice.connect(hud.tell)
+	harbor.changed.connect(_shop_changed)
 	_apply_preferences()
 	_fit_view()
 	get_viewport().size_changed.connect(_resize)
@@ -154,6 +158,7 @@ func begin(slot: int, from_save: bool, seed_value := 0) -> void:
 		boat.wipers = false
 		game.fit(boat)
 	voyage = game
+	_apply_owned_paint()
 	voyage.notice.connect(hud.tell)
 	voyage.updated.connect(_refresh_boat)
 	voyage.snapshot_needed.connect(_mark_save)
@@ -181,6 +186,20 @@ func begin(slot: int, from_save: bool, seed_value := 0) -> void:
 	if not from_save:
 		hud.tell("Peti pertama menunggu di depan haluan")
 		save_game(false)
+
+func _active_voyage() -> Voyage:
+	return voyage
+
+func _apply_owned_paint() -> void:
+	if harbor.owns_paint() and HarborServices.DAWN not in voyage.d.skins:
+		voyage.d.skins.append(HarborServices.DAWN)
+		_mark_save()
+
+func _shop_changed() -> void:
+	if playing:
+		_apply_owned_paint()
+	if page in ["shop","pause","skin"]:
+		ui.refresh()
 
 func _refresh_boat() -> void:
 	voyage.fit(boat)
@@ -390,6 +409,18 @@ func pressed(cmd: String) -> void:
 			if not saves.erase(ui.erase_slot):
 				hud.tell("Tidak bisa menghapus slot")
 			ui.back()
+		"offer":
+			if playing and page=="shop":
+				if not harbor.offer(arg):
+					hud.tell("Penawaran belum tersedia.")
+				ui.refresh()
+		"pagefish":
+			ui.picked_fish = posmod(ui.picked_fish+n,Catalog.FISH.size())
+			ui.refresh()
+		"entry":
+			if n in range(Catalog.FISH.size()):
+				ui.picked_fish = n
+				ui.show_page("species")
 		"upgrade":
 			ui.show_page("gear")
 		"pick":
@@ -428,6 +459,12 @@ func pressed(cmd: String) -> void:
 			camera.toggle()
 		"hide_ui":
 			hud.clean_mode = not hud.clean_mode
+		"album":
+			ui.photo_index += n
+			ui.refresh()
+		"photos":
+			ui.photo_index = 0
+			ui.show_page("photos")
 		"photo":
 			hud.photo = not hud.photo
 			hud.clean_mode = false
@@ -514,25 +551,34 @@ func _jump_to(target: int) -> void:
 			return
 
 func take_photo() -> void:
-	if capturing or DisplayServer.get_name()=="headless":
+	if capturing or not hud.photo or DisplayServer.get_name()=="headless":
 		return
 	capturing = true
 	hud.queue_redraw()
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	var pic := get_viewport().get_texture().get_image()
-	var folder := saves.folder.path_join("photos")
-	var path := folder.path_join("BoatWave-%d.png"%int(Time.get_unix_time_from_system()))
-	var success := DirAccess.make_dir_recursive_absolute(folder)==OK and pic.save_png(path)==OK
+	if not playing or page!="" or not hud.photo:
+		capturing = false
+		return
+	var success := saves.write_photo(get_viewport().get_texture().get_image())
 	capturing = false
 	if success:
 		voyage.d.photos += 1
+		var bonus := false
 		for mark in world.active.values():
-			if mark.kind=="whale" and mark.dist<65. and camera.is_position_in_frustum(mark.node.position):
+			if mark.kind!="whale" or not mark.has("dist") or mark.dist>65. or not mark.node.visible:
+				continue
+			var p: Vector3 = mark.node.position
+			if p.y+.8<voyage.field.height(Vector2(p.x,p.z)) or not camera.is_position_in_frustum(p):
+				continue
+			var stamp := "photo/"+str(mark.id)
+			if not voyage.d.used.has(stamp):
+				voyage.d.used[stamp] = true
 				voyage.award("photo")
 				voyage.gain(2500,5)
+				bonus = true
 				break
-		hud.tell("Foto tersimpan di galeri lokal")
-		_mark_save()
+		if save_game(false):
+			hud.tell("Foto paus tersimpan   ·   +$25" if bonus else "Foto tersimpan di Buku pelaut")
 	else:
 		hud.tell("Gagal menyimpan foto")

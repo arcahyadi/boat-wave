@@ -45,6 +45,12 @@ func _initialize() -> void:
 		if "npc" in args:
 			game.world.sandbox("island",Vector2(-20,-89))
 			game.world.sandbox("whale",Vector2(9,-21))
+		if args[1] in ["species","fish"]:
+			for j in Catalog.FISH.size():
+				if "seen" in args:
+					game.voyage.d.records[str(j)] = {"n":1,"kg":Catalog.FISH[j][4]}
+			if args.size()>2:
+				game.ui.picked_fish = int(args[2])
 		if args[1] in DeckUI.HEADINGS:
 			game.ui.show_page(args[1])
 	elif "touch" in args:

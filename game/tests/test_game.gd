@@ -90,6 +90,7 @@ func run_voyage() -> bool:
 	check(v.d.used.has("start") and not app.world.active.has("start"),"collect through E")
 	await tap(KEY_ESCAPE)
 	check(paused and app.page=="pause","pause")
+	check(not app.ui.buttons.any(func(btn: DeckButton) -> bool: return btn.key=="shop"),"shop hidden offline")
 	var pose: Transform3D = app.boat.transform
 	var moment := v.sky.time
 	await frames(15)
@@ -117,6 +118,14 @@ func run_voyage() -> bool:
 		await process_frame
 	await tap(KEY_F)
 	check(v.d.fish==1 and v.d.records.size()==1,"bite, pull, encyclopedia")
+	await tap(KEY_J)
+	await choose("fish")
+	await choose("entry:"+str(v.catch_id))
+	check(app.ui.picked_fish==v.catch_id and app.page=="species","fish collection opens")
+	await choose("pagefish:1")
+	check(app.ui.picked_fish==(v.catch_id+1)%Catalog.FISH.size(),"turn page")
+	for i in 3:
+		await tap(KEY_ESCAPE)
 	await tap(KEY_F5)
 	await tap(KEY_ESCAPE)
 	await choose("leave")

@@ -21,7 +21,7 @@ func _initialize() -> void:
 		print("size ",wh," UI ",areas)
 		app.ui.picked_upgrade = "engine"
 		app.partner = {"kind":"merchant","id":"test"}
-		for name in ["title","continue","credit","settings","new","manual","slots","pause","gear","fleet","buy","hold","nav","journal","sandbox","trade","island","radio","job","fish","badges","log"]:
+		for name in ["title","continue","credit","settings","new","manual","slots","pause","gear","fleet","buy","hold","nav","journal","sandbox","trade","island","radio","job","fish","species","badges","log","shop","photos","skin","creatures","erase"]:
 			app.ui.show_page(name,false)
 			for i in 4:
 				await process_frame

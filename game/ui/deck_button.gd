@@ -6,6 +6,7 @@ var subtitle := ""
 var badge := ""
 var glyph := ""
 var gold := false
+var tint := Ink.MINT
 var menu := false
 var caution := false
 var key := ""
@@ -38,7 +39,7 @@ func _draw() -> void:
 		fill = fill.darkened(.15)
 	var edge := Color("ffffff27") if not hot else (Ink.PAPER if gold else Ink.GOLD)
 	var primary := Ink.NAVY if gold else (Ink.RED if caution else Ink.PAPER)
-	var hint := Ink.NAVY if gold else Ink.MINT
+	var hint := Ink.NAVY if gold else tint
 	var detail := Ink.NAVY.lightened(.09) if gold else Ink.DUST
 	if disabled:
 		primary = Ink.DUST

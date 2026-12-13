@@ -210,6 +210,34 @@ func restore(data: Dictionary, slot: int, b: Skiff) -> Voyage:
 	b.place(transform,Vector3(p[6],p[7],p[8]),Vector3(p[9],p[10],p[11]))
 	return v
 
+func photos() -> PackedStringArray:
+	var folder_path := folder.path_join("photos")
+	var files := PackedStringArray()
+	if not DirAccess.dir_exists_absolute(folder_path):
+		return files
+	for item in DirAccess.get_files_at(folder_path):
+		if item.begins_with("BoatWave-") and item.get_extension()=="png":
+			files.append(folder_path.path_join(item))
+	files.sort()
+	files.reverse()
+	return files
+
+func write_photo(pic: Image) -> bool:
+	var folder_path := folder.path_join("photos")
+	if pic==null or pic.is_empty() or DirAccess.make_dir_recursive_absolute(folder_path)!=OK:
+		return false
+	var seconds := Time.get_unix_time_from_system()
+	var stem := "BoatWave-%d-%03d"%[floori(seconds),floori(fmod(seconds,1.)*1000.)]
+	var path := folder_path.path_join(stem+".png")
+	var i := 0
+	while FileAccess.file_exists(path):
+		i += 1
+		path = folder_path.path_join(stem+"-%d.png"%i)
+	var tmp := path+".tmp"
+	if pic.save_png(tmp)!=OK:
+		return false
+	return DirAccess.rename_absolute(tmp,path)==OK
+
 func settings() -> Dictionary:
 	var prefs := PREFS.duplicate()
 	var source := _read(folder.path_join("preferences.json"))
