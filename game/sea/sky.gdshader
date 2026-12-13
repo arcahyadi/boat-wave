@@ -1,0 +1,42 @@
+shader_type sky;
+render_mode use_debanding;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform vec3 horizon : source_color = vec3(.96,.73,.54);
+uniform vec3 sky_top : source_color = vec3(.27,.53,.62);
+uniform vec3 sun_tint : source_color = vec3(1.,.82,.54);
+uniform vec3 sun_vector = vec3(.4,.23,-.89);
+uniform float cloud_time;
+uniform float cloud_cover = .44;
+uniform float storm;
+uniform float night;
+uniform float moon_phase;
+
+void sky() {
+	vec3 dir = normalize(EYEDIR);
+	float h = max(0.,dir.y);
+	float facing = max(0.,dot(dir,sun_vector));
+	float day = 1.-night;
+	float warmth = pow(facing,7.)*.69 + pow(facing,60.)*.46;
+	vec3 base = mix(horizon,sky_top,1.-exp(-h*3.9));
+	base += sun_tint * (warmth*.52 + pow(facing,340.)*.64)*(1.-storm)*mix(1.,.28,night);
+	float dist = length(dir-sun_vector);
+	float disc = 1.-smoothstep(.032,.034,dist);
+	float eclipse = smoothstep(.031,.033,length(dir-sun_vector-vec3(.068*sin(moon_phase),.0,.0)));
+	base = mix(base, sun_tint*2.1,disc*mix(1.,eclipse,night)*(1.-storm));
+	vec2 p = dir.xz / (h + .09);
+	float stars = texture(grain,p*.095).x;
+	base += vec3(.8,.91,1.) * night * smoothstep(.15,.45,h) * smoothstep(.93,1.,stars);
+	vec2 scroll = vec2(.003,.001)*cloud_time;
+	vec2 uv = p*.108 + scroll;
+	float c = texture(grain,uv).b;
+	c += texture(grain,uv*2.3-scroll*.7).b*.32;
+	c += texture(grain,uv*6.7).b*.11;
+	float threshold = 1.12-cloud_cover*.72;
+	float cloud = smoothstep(threshold,threshold+.075,c);
+	float rim = 1.-smoothstep(threshold+.045,threshold+.22,c);
+	vec3 shade = mix(sky_top*.87,horizon*.84,.39+rim*.4);
+	vec3 shine = mix(shade, sun_tint, .58*rim+.18)*(1.-storm*.24);
+	vec3 clouds = mix(shade,shine,smoothstep(.03,.20,h)+.28*warmth);
+	vec3 color = mix(base,clouds,cloud*smoothstep(0.,.14,h)*.94);
+	COLOR = mix(horizon,color,smoothstep(-.005,.048,dir.y));
+}

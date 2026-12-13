@@ -1,0 +1,17 @@
+# Local editor, toolchain, exports and test artifacts
+/.tools/
+/builds/
+/game/.godot/
+/game/android/
+/game/ios/
+*.tmp
+*.log
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env
+export_credentials.cfg
+__pycache__/
+.DS_Store
+Thumbs.db

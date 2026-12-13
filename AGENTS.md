@@ -18,7 +18,7 @@ Proyek game 3D single-player di Godot 4. Gunakan Bahasa Indonesia untuk diskusi 
 
 ## Skill lokal
 
-Pilih skill yang relevan di `.agents/skills/<nama>/SKILL.md`. Baca petunjuknya sebelum memakai skill. Contoh pemilihan berdasarkan tugas berikut.
+Kerjakan dalam satu sesi tanpa subagent. Gunakan hanya skill lokal proyek dalam `.agents/skills/<nama>/SKILL.md`. Baca petunjuknya sebelum memakai skill. Catat hasil verifikasi dan pekerjaan tersisa di [catatan progres](PROGRESS.md) pada setiap checkpoint.
 
 | Tugas | Skill |
 |---|---|
