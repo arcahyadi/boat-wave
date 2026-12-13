@@ -3,6 +3,8 @@ extends RefCounted
 
 const VERSION := 1
 const SLOTS := 3
+const RECEIPTS := "harbor-receipts.json"
+const AD_UNTIL_PREFIX := "ad_until:"
 const PREFS := {"volume":.62,"quality":1,"orientation":0,"music":0,"comfort":true,"vibration":true,"touch":false,"auto_pickup":false}
 var folder := "user://"
 var message := ""
@@ -77,6 +79,9 @@ func _valid(v: Dictionary) -> bool:
 	for entry in v.log:
 		if not entry is String:
 			return false
+	for entry in v.ad_claims:
+		if not entry is String:
+			return false
 	return true
 
 static func _number(n: Variant) -> bool:
@@ -93,10 +98,11 @@ func read(slot: int) -> Dictionary:
 	recovered = false
 	var path := path_for(slot)
 	for suffix: String in ["",".bak"]:
-		var data := _read(path+suffix)
-		if _newer(data):
+		if _newer(_read(path+suffix)):
 			message = "Slot ini perlu versi Boat Wave yang lebih baru."
 			return {}
+	for suffix: String in ["",".bak"]:
+		var data := _read(path+suffix)
 		if _valid(data):
 			recovered = suffix!=""
 			if recovered:
@@ -106,7 +112,92 @@ func read(slot: int) -> Dictionary:
 		message = "Data slot rusak. Berkas asli tetap disimpan."
 	return {}
 
+static func _parse_ad_until(entry: String) -> int:
+	if not entry.begins_with(AD_UNTIL_PREFIX):
+		return 0
+	var raw := entry.trim_prefix(AD_UNTIL_PREFIX)
+	if raw.is_empty() or not raw.is_valid_int():
+		return 0
+	var ts := raw.to_int()
+	return ts if ts>0 else 0
+
+static func _valid_receipt_profile(info: Dictionary) -> bool:
+	if info.is_empty():
+		return false
+	var ver: Variant = info.get("version")
+	if not _number(ver) or float(ver)!=float(VERSION):
+		return false
+	var owned: Variant = info.get("owned")
+	var receipts: Variant = info.get("receipts")
+	var next_ad: Variant = info.get("next_ad")
+	if not owned is Dictionary or not receipts is Dictionary or not _number(next_ad) or float(next_ad)<0.:
+		return false
+	for k in owned:
+		if not k is String or not owned[k] is bool:
+			return false
+	for k in receipts:
+		if not k is String or not receipts[k] is bool:
+			return false
+	info["version"] = VERSION
+	info["next_ad"] = int(next_ad)
+	return true
+
+static func _valid_prefs(data: Dictionary) -> bool:
+	if data.is_empty():
+		return false
+	if data.has("version") and (not _number(data.get("version")) or float(data.get("version"))>float(VERSION)):
+		return false
+	var matched := 0
+	for key: String in PREFS:
+		if not data.has(key):
+			continue
+		if typeof(PREFS[key])==TYPE_BOOL:
+			if not data[key] is bool:
+				return false
+		elif not _number(data[key]):
+			return false
+		matched += 1
+	return matched>0
+
+func _valid_generic(data: Dictionary, expected: Dictionary) -> bool:
+	if data.is_empty() or expected.is_empty() or _newer(data):
+		return false
+	if expected.has("version"):
+		var ver: Variant = data.get("version")
+		var exp_ver: Variant = expected.get("version")
+		if not _number(ver) or not _number(exp_ver) or float(ver)!=float(exp_ver):
+			return false
+	for key in expected:
+		if not data.has(key):
+			return false
+		var kind := typeof(expected[key])
+		if kind in [TYPE_INT,TYPE_FLOAT]:
+			if not _number(data[key]):
+				return false
+		elif typeof(data[key])!=kind:
+			return false
+	return true
+
+func _valid_file(data: Dictionary, expected: Dictionary, is_slot: bool, is_receipts: bool, is_prefs: bool) -> bool:
+	if is_slot:
+		return _valid(data)
+	if is_receipts:
+		return _valid_receipt_profile(data)
+	if is_prefs:
+		return _valid_prefs(data)
+	return _valid_generic(data,expected)
+
 func _atomic(path: String, state: Dictionary, is_slot: bool) -> bool:
+	var previous := _read(path)
+	var backup := _read(path+".bak")
+	if _newer(previous) or _newer(backup):
+		return false
+	var is_receipts := not is_slot and path==folder.path_join(RECEIPTS)
+	var is_prefs := not is_slot and path==folder.path_join("preferences.json")
+	var previous_valid := _valid_file(previous,state,is_slot,is_receipts,is_prefs)
+	var backup_valid := _valid_file(backup,state,is_slot,is_receipts,is_prefs)
+	if (is_slot or is_receipts) and (FileAccess.file_exists(path) or FileAccess.file_exists(path+".bak")) and not previous_valid and not backup_valid:
+		return false
 	if DirAccess.make_dir_recursive_absolute(folder)!=OK:
 		return false
 	var tmp := path+".tmp"
@@ -114,22 +205,29 @@ func _atomic(path: String, state: Dictionary, is_slot: bool) -> bool:
 	if file==null:
 		return false
 	var output := JSON.stringify(state,"",true,true)
-	file.store_string(output)
+	var wrote: bool = file.store_string(output)
 	file.flush()
 	var err := file.get_error()
 	file.close()
-	if err!=OK or FileAccess.get_file_as_string(tmp)!=output:
+	if not wrote or err!=OK or FileAccess.get_file_as_string(tmp)!=output:
+		if FileAccess.file_exists(tmp):
+			DirAccess.remove_absolute(tmp)
 		return false
 	var checked := _read(tmp)
-	if checked.is_empty() or (is_slot and not _valid(checked)):
+	if checked.is_empty() or not _valid_file(checked,state,is_slot,is_receipts,is_prefs):
+		if FileAccess.file_exists(tmp):
+			DirAccess.remove_absolute(tmp)
 		return false
-	var previous := _read(path)
-	if is_slot and _newer(previous):
-		return false
-	if not previous.is_empty() and (not is_slot or _valid(previous)):
+	if previous_valid:
 		if DirAccess.rename_absolute(path,path+".bak")!=OK:
+			if FileAccess.file_exists(tmp):
+				DirAccess.remove_absolute(tmp)
 			return false
-	return DirAccess.rename_absolute(tmp,path)==OK
+	if DirAccess.rename_absolute(tmp,path)!=OK:
+		if FileAccess.file_exists(tmp):
+			DirAccess.remove_absolute(tmp)
+		return false
+	return true
 
 func write(slot: int, data: Dictionary) -> bool:
 	message = ""
@@ -144,8 +242,59 @@ func write(slot: int, data: Dictionary) -> bool:
 	message = "Tersimpan   ·   Slot %d" % slot
 	return true
 
+func _preserve_slot_claims(slot: int) -> bool:
+	var tokens := {}
+	var max_until := 0
+	var base := path_for(slot)
+	for suffix: String in ["",".bak"]:
+		var data := _read(base+suffix)
+		var claims: Variant = data.get("ad_claims")
+		if not claims is Array:
+			continue
+		for entry in claims:
+			if not entry is String:
+				continue
+			var text: String = entry
+			if text.is_empty():
+				continue
+			if text.begins_with(AD_UNTIL_PREFIX):
+				max_until = maxi(max_until,_parse_ad_until(text))
+			else:
+				tokens[text] = true
+	if tokens.is_empty() and max_until<=0:
+		return true
+	var rpath := folder.path_join(RECEIPTS)
+	var prof := {"version":VERSION,"owned":{},"receipts":{},"next_ad":0}
+	if FileAccess.file_exists(rpath) or FileAccess.file_exists(rpath+".bak"):
+		for suffix: String in ["",".bak"]:
+			if _newer(_read(rpath+suffix)):
+				return false
+		var found := false
+		for suffix: String in ["",".bak"]:
+			var info := _read(rpath+suffix)
+			if _valid_receipt_profile(info):
+				prof = info
+				found = true
+				break
+		if not found:
+			return false
+	var changed := false
+	var receipts: Dictionary = prof["receipts"]
+	for token: String in tokens:
+		if not receipts.has(token):
+			receipts[token] = true
+			changed = true
+	if max_until>int(prof["next_ad"]):
+		prof["next_ad"] = max_until
+		changed = true
+	if not changed:
+		return true
+	return _atomic(rpath,prof,false)
+
 func erase(slot: int) -> bool:
 	if slot not in range(1,SLOTS+1):
+		return false
+	if not _preserve_slot_claims(slot):
 		return false
 	for suffix: String in [".tmp",".bak",""]:
 		var file := path_for(slot)+suffix
@@ -243,9 +392,12 @@ func write_photo(pic: Image) -> bool:
 func settings() -> Dictionary:
 	var prefs := PREFS.duplicate()
 	prefs["auto_pickup"] = _mobile
-	var source := _read(folder.path_join("preferences.json"))
-	if source.is_empty():
-		source = _read(folder.path_join("preferences.json.bak"))
+	var path := folder.path_join("preferences.json")
+	var primary := _read(path)
+	var backup := _read(path+".bak")
+	if _newer(primary) or _newer(backup):
+		return prefs
+	var source := primary if _valid_prefs(primary) else (backup if _valid_prefs(backup) else {})
 	for key: String in prefs:
 		if not source.has(key):
 			continue

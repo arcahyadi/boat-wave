@@ -43,6 +43,18 @@ func _init() -> void:
 		stick.device = -1
 		if not InputMap.action_has_event(name,stick):
 			InputMap.action_add_event(name,stick)
+	if InputMap.has_action("ui_cancel"):
+		var has_cancel_b := false
+		for ev: InputEvent in InputMap.action_get_events("ui_cancel"):
+			var jb := ev as InputEventJoypadButton
+			if jb != null and jb.button_index == JOY_BUTTON_B and jb.device == -1:
+				has_cancel_b = true
+				break
+		if not has_cancel_b:
+			var cancel_b := InputEventJoypadButton.new()
+			cancel_b.button_index = JOY_BUTTON_B
+			cancel_b.device = -1
+			InputMap.action_add_event("ui_cancel",cancel_b)
 
 func move() -> Vector2:
 	var axis := Input.get_vector("port","starboard","astern","ahead",.18)

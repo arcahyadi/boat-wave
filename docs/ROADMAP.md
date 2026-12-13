@@ -19,10 +19,11 @@ Godot 4.8 stable, Windows x64, Vulkan Mobile, Intel UHD 750. Perintah `.\tools\t
 | Kesesuaian tinggi air | 6.000 inversi CPU dengan galat maksimum 0,00169 m. Baca balik GPU pada 55.296 titik di tiga rasio layar, empat keadaan laut dan tiga kualitas. Selisih maksimum 0,015 m. |
 | Generasi | 320 seed, 72.706 lokasi termasuk 255 pulau dan 1.798 paus, tanpa pelanggaran pemeriksaan posisi. |
 | Perjalanan | 144.000 langkah fisika, 9.557,4 m, empat wilayah, enam cuaca, sembilan perpindahan acuan. Memori statis 105,2 hingga 105,6 MiB. |
-| Menu, foto dan save | 950 pemeriksaan tombol di lima ukuran. 41 pemeriksaan album dan spesies melalui Vulkan. 29 pemeriksaan bermain dan tiga pemeriksaan proses baru. |
-| Layanan opsional | 13 pemeriksaan penyedia simulasi serta menu offline. Sandbox toko sesungguhnya belum terhubung. |
+| Menu, foto dan save | 955 pemeriksaan tombol, 474 pemeriksaan HUD, 401 pemeriksaan pemulihan dan 76 pemeriksaan pickup. 41 pemeriksaan album dan spesies melalui Vulkan. 29 pemeriksaan bermain dan tiga pemeriksaan proses baru. |
+| Survival | Dua [pelayaran simulasi](features/survival/testing.md) 40 menit pada seed 5819 mencapai 16,77 km dan 17,45 km. Keduanya memuat kembali slot QA. |
+| Layanan opsional | 96 pemeriksaan dengan penyedia simulasi. Sandbox toko sesungguhnya belum terhubung. |
 
-Selain menjalankan aplikasi, pengujian isi paket memuat PCK kandidat Windows, Linux, macOS dan iOS satu per satu dengan editor Godot 4.8 di Windows serta skrip uji eksternal. Keempat paket lulus 29 pemeriksaan per paket. Pengujian ini membuktikan isi PCK bisa dimuat. Hasil per sistem operasi dicatat terpisah di M5.
+Pengujian isi paket memuat PCK Windows, Linux, macOS dan iOS satu per satu dengan editor Godot 4.8 di Windows serta skrip uji eksternal. Keempat paket lulus 29 pemeriksaan bermain dan tiga pemeriksaan setelah proses baru. Hasil per sistem operasi dicatat terpisah di M5.
 
 ## M1 — Laut, kapal dan kamera
 
@@ -63,8 +64,8 @@ Uji layanan melalui lingkungan pengujian toko dan iklan. Bandingkan sesi tanpa j
 |---|---|---|
 | Android | Portrait pertama kali, rotasi layar, sentuhan, latar, suhu | APK debug v2/v3. Emulator Android 15 x86-64, 540×960 dan 960×540. New, Survival, Continue, Save, gas sentuh, rotasi, [kamera kemudi](media/android-helm.png) dan pemulihan setelah proses ditutup lolos. Perangkat ARM64 fisik belum diuji |
 | iOS | Build Xcode, area aman, rotasi, suspend dan resume | Proyek Xcode dihasilkan di Windows. Kompilasi, signing dan uji perangkat belum dijalankan |
-| Windows | Keyboard, mouse, controller, perubahan ukuran jendela | EXE x64 berjalan 300 frame headless dan 240 frame Vulkan pada Intel UHD 750. Uji interaksi dari data PCK memakai editor. Controller fisik belum diuji |
+| Windows | Keyboard, mouse, controller, perubahan ukuran jendela | EXE x64 berjalan 300 frame Vulkan pada Intel UHD 750. Uji interaksi dari data PCK memakai editor. Controller fisik belum diuji |
 | macOS | Input, skala layar, audio dan akses slot lokal | ZIP aplikasi tersedia tanpa signing atau notarization. Belum dijalankan pada Mac |
-| Linux | Renderer, controller, nama berkas dan penyimpanan | ELF x86-64 berjalan di Ubuntu WSL2 dalam mode headless selama 300 frame, kode keluar 0. Tampilan desktop Linux dan controller fisik belum diuji |
+| Linux | Renderer, controller, nama berkas dan penyimpanan | ELF x86-64 berjalan di Ubuntu WSL2 selama 300 frame headless dan 300 frame X11 dengan Vulkan llvmpipe. Kode keluar 0. GPU Linux fisik dan controller fisik belum diuji |
 
 **Kriteria rilis.** Catat hasil build aktual untuk tiap platform. Dari instalasi bersih, jalankan New → Save → tutup → Continue secara offline. Layanan yang tidak tersedia tidak menahan menu. Pemain tidak menerima tagihan atau hadiah ganda dari pengulangan callback. Laporkan masalah tersisa dan perangkat yang belum terwakili.

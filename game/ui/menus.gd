@@ -2,7 +2,8 @@ class_name DeckUI
 extends Control
 
 const HEADINGS := {"new":"New","continue":"Continue","credit":"Credit","settings":"Pengaturan",
-	"pause":"Menu pelayaran","slots":"Pilih slot","erase":"Hapus perjalanan?","gear":"Bengkel kapal",
+	"pause":"Menu pelayaran","slots":"Pilih slot","erase":"Hapus perjalanan?","save_fail":"Gagal menyimpan",
+	"gear":"Bengkel kapal",
 	"fleet":"Armada","skin":"Cat lambung","hold":"Persediaan","journal":"Buku pelaut",
 	"fish":"Koleksi ikan","job":"Misi opsional","nav":"Instrumen","radio":"Radio kabin",
 	"sandbox":"Atur lautan","trade":"Bertukar bekal","island":"Pulau karang","manual":"Cara bermain",
@@ -71,7 +72,7 @@ func add_choice(parent: Node,id: String,title: String,sub := "",glyph := "",pric
 	btn.disabled = off
 	if off:
 		btn.focus_mode = Control.FOCUS_NONE
-	btn.pressed.connect(_choose.bind(id))
+	btn.pressed.connect(_choose.bind(id,holder,btn))
 	buttons.append(btn)
 	parent.add_child(btn)
 	return btn
@@ -94,6 +95,8 @@ func save_view() -> Dictionary:
 	return {"page":active_page,"key":live_focus(),"scroll":scroll.scroll_vertical if is_instance_valid(scroll) else 0}
 
 func show_page(page: String,remember := true) -> void:
+	if app==null or app.quitting:
+		return
 	if page in ["title","","pause"]:
 		stack.clear()
 	elif active_page!="" and remember:
@@ -103,6 +106,8 @@ func show_page(page: String,remember := true) -> void:
 	build()
 
 func back() -> void:
+	if app==null or app.quitting:
+		return
 	if stack.is_empty():
 		show_page("" if app.playing else "title",false)
 	else:
@@ -112,9 +117,13 @@ func back() -> void:
 		build(state.key,state.scroll)
 
 func refresh() -> void:
+	if app==null or app.quitting:
+		return
 	build(live_focus(),scroll.scroll_vertical if is_instance_valid(scroll) else 0)
 
 func build(key := "",y := 0) -> void:
+	if app==null or app.quitting:
+		return
 	v = app.voyage
 	if is_instance_valid(holder):
 		remove_child(holder)
@@ -139,7 +148,7 @@ func build(key := "",y := 0) -> void:
 	_restore.call_deferred(key,y,holder)
 
 func _restore(key: String,y: int, owner_panel: Control) -> void:
-	if holder!=owner_panel or not is_instance_valid(owner_panel):
+	if app==null or app.quitting or holder!=owner_panel or not is_instance_valid(owner_panel):
 		return
 	var first: DeckButton
 	for btn in buttons:
@@ -189,7 +198,7 @@ func panel_screen() -> void:
 	overlay.color = Color("04182096")
 	put(overlay,holder,Rect2(Vector2.ZERO,size))
 	var dim := Vector2(minf(safe.size.x-24.,574.),minf(safe.size.y-28.,650.))
-	if active_page in ["new","erase","credit","slots","buy","island"]:
+	if active_page in ["new","erase","save_fail","credit","slots","buy","island"]:
 		dim.y = minf(dim.y,485.)
 	var shell := Panel.new()
 	shell.add_theme_stylebox_override("panel",Ink.card(Color("0a2832f8"),18,Color("547177"),1))
@@ -217,7 +226,7 @@ func panel_screen() -> void:
 	list.add_theme_constant_override("separation",9)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not is_instance_valid(scroll):
+	if app==null or not app.initialized or app.quitting or not visible or not is_instance_valid(scroll):
 		return
 	var step := int(event.is_action_pressed("ui_page_down",true))-int(event.is_action_pressed("ui_page_up",true))
 	if step==0 and live_focus()=="back":
@@ -226,7 +235,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		scroll.scroll_vertical += step*roundi(scroll.size.y*.7)
 		get_viewport().set_input_as_handled()
 
-func _choose(key: String) -> void:
+func _choose(key: String, owner_panel: Control, btn: DeckButton) -> void:
+	if app==null or not app.initialized or app.quitting:
+		return
+	if owner_panel!=holder or not is_instance_valid(owner_panel) or not is_instance_valid(btn) or btn.disabled:
+		return
 	app.pressed(key)
 
 func rows() -> void:
@@ -260,6 +273,20 @@ func rows() -> void:
 			note("Hapus semua data perjalanan dan cadangan slot %d? Tindakan ini tidak bisa dibatalkan."%erase_slot,Ink.PAPER)
 			row("cancel","Batalkan","","back","",true)
 			row("confirm_delete","Hapus slot %d"%erase_slot).caution = true
+		"save_fail":
+			var detail: String = app.save_failed_reason if app.save_failed_reason!="" else (app.saves.message if app.saves.message!="" else "Gagal menyimpan. Periksa ruang perangkat.")
+			var destructive: bool = app.save_failed_action in ["leave","quit"]
+			note(detail,Ink.PAPER)
+			if destructive:
+				note("Berkas lama yang rusak atau lebih baru tidak ditimpa. Pilih coba lagi, batalkan, atau lanjut keluar tanpa menyimpan.",Ink.DUST,14)
+			else:
+				note("Berkas lama yang rusak atau lebih baru tidak ditimpa. Pilih coba lagi atau batalkan untuk tetap berlayar.",Ink.DUST,14)
+			row("retry_save","Coba simpan lagi","","save","",true)
+			row("cancel","Batalkan","","back")
+			if app.save_failed_action=="quit":
+				row("discard_exit","Keluar tanpa menyimpan","Tutup game. Progres yang belum tersimpan akan hilang.","exit").caution = true
+			elif app.save_failed_action=="leave":
+				row("discard_exit","Kembali ke judul tanpa menyimpan","Progres yang belum tersimpan akan hilang.","exit").caution = true
 		"credit":
 			subheading("BOAT WAVE     /     0.1")
 			note("Sebuah perjalanan tanpa ujung. Dibuat oleh arcahyadi bersama Codex.",Ink.PAPER,19)

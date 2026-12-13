@@ -4,6 +4,8 @@
 
 SlotStore menulis JSON sementara, memeriksa isi dan menyimpan versi sebelumnya dengan akhiran .bak. Slot rusak tanpa cadangan dan versi lebih tinggi diblokir. Preferences, foto dan hak kosmetik hidup terpisah. Skema v1 adalah format awal.
 
+Saat autosave gagal, game menunda percobaan berikutnya secara bertahap. Saat simpan manual gagal, pemain dapat mencoba lagi atau membatalkan dan kembali ke permainan. Pilihan membuang progres hanya muncul setelah pemain meminta kembali ke judul atau keluar dari aplikasi.
+
 ## Kode dan data
 
 - [`game/main.gd`](../../../game/main.gd)

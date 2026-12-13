@@ -28,6 +28,7 @@ Di **Survival**, jaga BBM, bekal, suhu, mesin dan lambung. Perbaiki atau kuras a
 | Bengkel, jurnal dan radio | U, J, R | Y, LB, kiri |
 | Autopilot | T setelah upgrade | Kanan |
 | Mode foto dan sembunyikan HUD | P, Tab | Back, menu |
+| Kembali dari menu atau keluar dari mode foto | Esc | B |
 | Jeda dan simpan | Esc, F5 | Start lalu Save |
 
 Di layar sentuh, arahkan stik ke atas untuk maju. Geser laut untuk menengok, cubit untuk zoom dan ketuk tombol aksi saat mendekat. Orientasi awal mobile adalah portrait. Pilih landscape atau sensor di Pengaturan. Gunakan **Continue** untuk meneruskan satu dari tiga slot lokal. Foto bisa dilihat di **Buku pelaut → Foto pelayaran**.
@@ -50,11 +51,14 @@ Jalankan dari akar proyek di PowerShell. Sesuaikan argumen `-Godot` dengan nama 
 python ./.agents/skills/game-docs/scripts/check_docs.py docs --strict
 ./tools/test.ps1 -Godot godot -Graphics -Long
 ./tools/export.ps1 -Godot godot -Target Windows,Linux,macOS,Android,iOS
+python tools/package_builds.py
 ```
 
 Gunakan Python 3 untuk pemeriksaan dokumen, template ekspor 4.8 stable dan SDK yang sesuai target. Aset yang diperlukan sudah ada di repo. Skrip pembuat ulang tekstur dan suara bersifat opsional. Opsi `-Graphics` memerlukan layar dan GPU. Opsi `-Long` menempuh satu siklus hari penuh. Log uji terpisah dari perjalanan pemain.
 
 Hasil ekspor lokal ada di `builds/`. Biarkan PCK berdampingan dengan executable Windows atau Linux. macOS menghasilkan ZIP tanpa notarization, Android menghasilkan APK debug, dan iOS menghasilkan proyek Xcode yang memerlukan team ID dan penandatanganan di Mac. Periksa [status per platform](docs/ROADMAP.md) sebelum distribusi.
+
+Setelah kelima ekspor selesai, [skrip pengemasan](tools/package_builds.py) menyiapkan lima paket di `builds/packages/` beserta `SHA256SUMS.txt`. Jalankan `python -m unittest discover -s tools -p test_package_builds.py` untuk memeriksa pengemasan dengan data uji sementara.
 
 ## Status prototipe 0.1.0
 

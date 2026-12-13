@@ -118,11 +118,44 @@ func test_prefs(base_dir: String) -> bool:
 
 	var invalid := v1.duplicate()
 	invalid["auto_pickup"] = "bad"
-	check(store.write_settings(invalid), "write invalid auto_pickup")
+	check(not store.write_settings(invalid), "reject invalid auto_pickup write")
 	store._mobile = false
-	check(store.settings().auto_pickup == false, "invalid auto_pickup desktop fallback OFF")
-	store._mobile = true
-	check(store.settings().auto_pickup == true, "invalid auto_pickup mobile fallback ON")
+	var intact: Dictionary = store.settings()
+	check(
+		intact.auto_pickup == true
+		and is_equal_approx(float(intact.volume), 0.45)
+		and int(intact.quality) == 2
+		and int(intact.orientation) == 1
+		and int(intact.music) == 3
+		and intact.comfort == false
+		and intact.vibration == false
+		and intact.touch == true,
+		"valid prefs remain intact after rejected write"
+	)
+
+	var legacy_store := SlotStore.new(base_dir.path_join("prefs-legacy"))
+	var legacy_dir_ok := DirAccess.make_dir_recursive_absolute(legacy_store.folder) == OK
+	check(legacy_dir_ok, "create malformed prefs fixture dir")
+	if not legacy_dir_ok:
+		return false
+	var legacy_path := legacy_store.folder.path_join("preferences.json")
+	var raw_invalid := JSON.stringify(invalid)
+	var file := FileAccess.open(legacy_path, FileAccess.WRITE)
+	check(file != null, "open malformed preferences.json")
+	if file == null:
+		return false
+	var wrote_invalid: bool = file.store_string(raw_invalid)
+	file.flush()
+	var write_err := file.get_error()
+	file.close()
+	var write_ok := wrote_invalid and write_err == OK and FileAccess.get_file_as_string(legacy_path) == raw_invalid
+	check(write_ok, "write malformed preferences.json")
+	if not write_ok:
+		return false
+	legacy_store._mobile = false
+	check(legacy_store.settings().auto_pickup == false, "invalid auto_pickup desktop fallback OFF")
+	legacy_store._mobile = true
+	check(legacy_store.settings().auto_pickup == true, "invalid auto_pickup mobile fallback ON")
 	return true
 
 func test_gameplay(base_dir: String) -> bool:

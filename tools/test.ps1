@@ -45,6 +45,8 @@ try {
     $checks = [ordered]@{
         ocean='Max vertical error'; physics='Physics failures 0'; chart='digest:'; voyage='VOYAGE: .* 0 failures'
         services='Services sandbox: .* 0 failures'; ui_layout='button checks, 0 issues'
+        pickup='(?m)^Pickup: [1-9]\d* checks, 0 failures\b'; hud='(?m)^HUD layout: [1-9]\d* checks, 0 failures\b'
+        recovery='(?m)^Recovery: [1-9]\d* checks, 0 failures\b'
     }
     foreach ($entry in $checks.GetEnumerator()) {
         Invoke-BoatCheck $entry.Key ($common + "res://tests/test_$($entry.Key).gd") $entry.Value

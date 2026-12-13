@@ -26,11 +26,19 @@ var title_time := 0.
 var auto_elapsed := 0.
 var lock_ticks := 0
 var needs_save := false
+var save_retry_delay := 0.
+var save_fail_count := 0
+var save_failed_action := ""
+var save_failed_reason := ""
+var quitting := false
+var _quit_callback := Callable()
 var latest_safe := Rect2()
 var controller_delay := 0.
 var initialized := false
+var _mobile := false
 
 func _ready() -> void:
+	_mobile = OS.has_feature("mobile")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	boat.process_mode = Node.PROCESS_MODE_PAUSABLE
 	prefs = saves.settings()
@@ -53,7 +61,7 @@ func _ready() -> void:
 	ui_layer.add_child(ui)
 	ui_layer.add_child(hud)
 	harbor = HarborServices.new(saves,_active_voyage,save_game.bind(false))
-	harbor.notice.connect(hud.tell)
+	harbor.notice.connect(_tell)
 	harbor.changed.connect(_shop_changed)
 	_apply_preferences()
 	_fit_view()
@@ -83,6 +91,8 @@ func safe_rect() -> Rect2:
 	return latest_safe if latest_safe.has_area() else get_viewport().get_visible_rect()
 
 func _resize() -> void:
+	if quitting:
+		return
 	_fit_view()
 	hud.release()
 	if ui.visible:
@@ -98,7 +108,11 @@ func _apply_preferences() -> void:
 		DisplayServer.screen_set_orientation([DisplayServer.SCREEN_PORTRAIT,DisplayServer.SCREEN_LANDSCAPE,DisplayServer.SCREEN_SENSOR][prefs.orientation])
 
 func set_pause(screen: String) -> void:
+	if quitting:
+		return
 	page = screen
+	if page!="save_fail":
+		_clear_save_failure()
 	hud.release()
 	get_tree().paused = page!="" or hud.photo
 	if not playing:
@@ -107,9 +121,14 @@ func set_pause(screen: String) -> void:
 		hud.clean_mode = false
 
 func to_title() -> void:
+	if quitting:
+		return
 	playing = false
 	line.visible = false
 	needs_save = false
+	save_retry_delay = 0.
+	save_fail_count = 0
+	_clear_save_failure()
 	partner = {}
 	hud.photo = false
 	hud.clean_mode = false
@@ -130,6 +149,8 @@ func to_title() -> void:
 	boat.set_lamps(true)
 	world.start(voyage.chart,ocean.field,{})
 	ui.show_page("title",false)
+	if harbor!=null:
+		harbor.reset()
 	_title_view(.0)
 
 func _title_view(dt: float) -> void:
@@ -143,6 +164,8 @@ func _title_view(dt: float) -> void:
 	atmosphere.update(ocean,boat,voyage.sky,camera,false)
 
 func begin(slot: int, from_save: bool, seed_value := 0) -> void:
+	if quitting:
+		return
 	var game: Voyage
 	if from_save:
 		var data := saves.read(slot)
@@ -166,8 +189,10 @@ func begin(slot: int, from_save: bool, seed_value := 0) -> void:
 		boat.wipers = false
 		game.fit(boat)
 	voyage = game
+	if harbor!=null:
+		harbor.reset()
 	_apply_owned_paint()
-	voyage.notice.connect(hud.tell)
+	voyage.notice.connect(_tell)
 	voyage.updated.connect(_refresh_boat)
 	voyage.snapshot_needed.connect(_mark_save)
 	voyage.wrecked.connect(_wreck)
@@ -187,6 +212,9 @@ func begin(slot: int, from_save: bool, seed_value := 0) -> void:
 	voyage.sky.draw_sky(ocean)
 	playing = true
 	auto_elapsed = 0.
+	save_retry_delay = 0.
+	save_fail_count = 0
+	_clear_save_failure()
 	hud.photo = false
 	hud.clean_mode = false
 	ui.show_page("",false)
@@ -196,7 +224,15 @@ func begin(slot: int, from_save: bool, seed_value := 0) -> void:
 		save_game(false)
 
 func _active_voyage() -> Voyage:
-	return voyage
+	return voyage if playing and not quitting else null
+
+func _tell(text: String) -> void:
+	if not quitting:
+		hud.tell(text)
+
+func _clear_save_failure() -> void:
+	save_failed_action = ""
+	save_failed_reason = ""
 
 func _apply_owned_paint() -> void:
 	if harbor.owns_paint() and HarborServices.DAWN not in voyage.d.skins:
@@ -204,52 +240,104 @@ func _apply_owned_paint() -> void:
 		_mark_save()
 
 func _shop_changed() -> void:
+	if quitting:
+		return
 	if playing:
 		_apply_owned_paint()
 	if page in ["shop","pause","skin"]:
 		ui.refresh()
 
 func _refresh_boat() -> void:
+	if quitting:
+		return
 	voyage.fit(boat)
 	needs_save = true
 
 func _mark_save() -> void:
+	if quitting:
+		return
 	needs_save = true
 
 func _wreck() -> void:
+	if quitting:
+		return
 	lock_ticks = 2
 	camera.reset()
 	save_game(false)
 
 func save_game(show := true) -> bool:
+	if quitting:
+		return false
 	if not playing:
 		return true
 	var ok := saves.write(voyage.slot,saves.snapshot(voyage,boat))
-	if show or not ok:
-		hud.tell(saves.message)
-	auto_elapsed = 0.
-	needs_save = false
-	return ok
+	if ok:
+		auto_elapsed = 0.
+		needs_save = false
+		save_fail_count = 0
+		save_retry_delay = 0.
+		if show:
+			hud.tell(saves.message)
+		return true
+	needs_save = true
+	save_fail_count += 1
+	save_retry_delay = minf(60.,2.*pow(2.,float(mini(save_fail_count-1,5))))
+	hud.tell(saves.message)
+	return false
+
+func _prompt_save_failure(action: String) -> void:
+	if quitting:
+		return
+	save_failed_action = action
+	save_failed_reason = saves.message if saves.message!="" else "Gagal menyimpan. Periksa ruang perangkat."
+	if page=="save_fail":
+		ui.refresh()
+	else:
+		ui.show_page("save_fail")
+
+func _quit_now() -> void:
+	if quitting:
+		return
+	quitting = true
+	initialized = false
+	_clear_save_failure()
+	hud.release()
+	boat.command = Vector2.ZERO
+	get_tree().paused = true
+	hud.set_process(false)
+	ui.set_process_unhandled_input(false)
+	if harbor!=null:
+		harbor.reset()
+	audio.stop_all()
+	await get_tree().create_timer(.16,true,false,true).timeout
+	if is_inside_tree():
+		if _quit_callback.is_valid():
+			_quit_callback.call()
+		else:
+			get_tree().quit()
 
 func _notification(what: int) -> void:
-	if not initialized:
+	if not initialized or quitting:
 		return
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
 		if save_game(false):
-			initialized = false
-			audio.stop_all()
-			await get_tree().create_timer(.16,true,false,true).timeout
-			get_tree().quit()
+			_quit_now()
+		else:
+			_prompt_save_failure("quit")
 	elif what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if playing:
 			hud.release()
-			save_game(false)
-			if OS.has_feature("mobile") and page=="":
+			if page!="save_fail":
+				save_game(false)
+			if _mobile and page=="":
+				hud.photo = false
 				ui.show_page("pause")
 	elif what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		_back()
 
 func _land(force: float) -> void:
+	if quitting:
+		return
 	if playing and page=="":
 		if force>.41:
 			voyage.hit(force*9.)
@@ -257,6 +345,8 @@ func _land(force: float) -> void:
 		_buzz(force)
 
 func _collision(_kind: String, speed: float) -> void:
+	if quitting or not playing or page!="":
+		return
 	audio.play("slam",.61)
 	voyage.hit(speed*2.35)
 	_buzz(clampf(speed/8.,.1,1.))
@@ -271,7 +361,7 @@ func _buzz(level: float) -> void:
 			Input.start_joy_vibration(device,level*.25,level*.54,.11)
 
 func _physics_process(delta: float) -> void:
-	if not playing or page!="" or hud.photo:
+	if quitting or not playing or page!="" or hud.photo:
 		return
 	if lock_ticks>0:
 		lock_ticks -= 1
@@ -290,11 +380,15 @@ func _physics_process(delta: float) -> void:
 	world.update(boat,voyage.sky,delta)
 	_auto_pickup()
 	auto_elapsed += delta
-	if auto_elapsed>=60. or needs_save:
+	if save_retry_delay>0.:
+		save_retry_delay = maxf(0.,save_retry_delay-delta)
+		if save_retry_delay<=0. and needs_save:
+			save_game(false)
+	elif auto_elapsed>=60. or needs_save:
 		save_game(false)
 
 func _auto_pickup() -> void:
-	if not playing or page!="" or hud.photo or get_tree().paused or not bool(prefs.get("auto_pickup",false)):
+	if quitting or not playing or page!="" or hud.photo or get_tree().paused or not bool(prefs.get("auto_pickup",false)):
 		return
 	var ready: Array[Dictionary] = []
 	for entry: Dictionary in world.active.values():
@@ -308,7 +402,7 @@ func _auto_pickup() -> void:
 			audio.play("click",.18)
 
 func recenter() -> void:
-	if boat._pending:
+	if quitting or boat._pending:
 		return
 	var pos := boat.position
 	if absf(pos.x)<768. and absf(pos.z)<768.:
@@ -323,6 +417,8 @@ func recenter() -> void:
 
 func _process(delta: float) -> void:
 	audio.mix_voyage(delta,self)
+	if quitting:
+		return
 	if not playing:
 		_title_view(delta)
 		return
@@ -341,8 +437,10 @@ func _process(delta: float) -> void:
 		atmosphere.update(ocean,boat,voyage.sky,camera,true)
 
 func _back() -> void:
-	if page=="title":
+	if not initialized or quitting or page=="title":
 		return
+	if page=="save_fail":
+		_clear_save_failure()
 	if page!="":
 		ui.back()
 	elif hud.photo:
@@ -353,13 +451,16 @@ func _back() -> void:
 		ui.show_page("pause")
 
 func _input(event: InputEvent) -> void:
+	if quitting:
+		get_viewport().set_input_as_handled()
+		return
 	if not initialized:
 		return
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		controls.pad = true
 	elif event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
 		controls.pad = false
-	if event.is_action_pressed("menu") or (page!="" and event.is_action_pressed("ui_cancel")):
+	if event.is_action_pressed("menu") or ((page!="" or hud.photo) and event.is_action_pressed("ui_cancel")):
 		_back()
 		get_viewport().set_input_as_handled()
 		return
@@ -392,8 +493,10 @@ func _input(event: InputEvent) -> void:
 	if hud.photo:
 		if event.is_action_pressed("collect") or event.is_action_pressed("ui_accept"):
 			pressed("shutter")
-		if event.is_action_pressed("photo"):
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("photo"):
 			pressed("photo")
+			get_viewport().set_input_as_handled()
 		return
 	for action in ["camera","engine","horn","lamps","wipe","cast","collect","journal","upgrade","radio","photo","pilot","save","hide_ui"]:
 		if event.is_action_pressed(action):
@@ -406,19 +509,35 @@ func _input(event: InputEvent) -> void:
 				pressed(action)
 
 func pressed(cmd: String) -> void:
+	if not initialized or quitting:
+		return
+	var pair := cmd.split(":",true,1)
+	var op := pair[0]
+	var arg := pair[1] if pair.size()>1 else ""
+	var n := int(arg)
+	if page=="save_fail" and op not in ["menu","back","cancel","retry_save","discard_exit"]:
+		return
+	if op=="retry_save" and (page!="save_fail" or not playing or save_failed_action not in ["save","leave","quit"]):
+		return
+	if op=="discard_exit" and (page!="save_fail" or not playing or save_failed_action not in ["leave","quit"]):
+		return
+	if op in ["leave","resume"] and (not playing or page!="pause"):
+		return
+	if op=="save" and (not playing or page not in ["","pause"]):
+		return
 	audio.play("click",.18)
 	var v := voyage
 	var d := v.d
-	var pair := cmd.split(":",true,1)
-	var arg := pair[1] if pair.size()>1 else ""
-	var n := int(arg)
 	var pos := Vector2(boat.position.x,boat.position.z)
-	match pair[0]:
+	match op:
 		"menu":
 			_back()
 		"back","cancel":
+			if page=="save_fail":
+				_clear_save_failure()
 			ui.back()
 		"resume":
+			hud.photo = false
 			ui.show_page("")
 		"mode":
 			new_creative = arg=="creative"
@@ -427,6 +546,28 @@ func pressed(cmd: String) -> void:
 			begin(n,cmd.begins_with("load"))
 		"leave":
 			if save_game(false):
+				to_title()
+			else:
+				_prompt_save_failure("leave")
+		"retry_save":
+			var action := save_failed_action
+			if save_game(action=="save"):
+				_clear_save_failure()
+				if action=="leave":
+					to_title()
+				elif action=="quit":
+					_quit_now()
+				else:
+					ui.back()
+			else:
+				save_failed_reason = saves.message if saves.message!="" else "Gagal menyimpan. Periksa ruang perangkat."
+				ui.refresh()
+		"discard_exit":
+			var action := save_failed_action
+			_clear_save_failure()
+			if action=="quit":
+				_quit_now()
+			elif action=="leave":
 				to_title()
 		"delete":
 			ui.erase_slot = n
@@ -465,7 +606,8 @@ func pressed(cmd: String) -> void:
 			v.mission()
 			ui.refresh()
 		"save":
-			save_game()
+			if not save_game():
+				_prompt_save_failure("save")
 		"volume","pref","station":
 			if pair[0]=="volume":
 				prefs.volume = clampf(prefs.volume+n*.1,0.,1.)
@@ -537,6 +679,9 @@ func pressed(cmd: String) -> void:
 			v.salvage(partner)
 			ui.refresh()
 		"assist","rescue":
+			if v.guard>0.:
+				hud.tell("Pemulihan baru selesai. Tunggu %d dtk." % ceili(v.guard))
+				return
 			v.recover(boat)
 			ui.show_page("")
 		"wave","cross_wave","time","weather","spawn","region","markers":
@@ -577,13 +722,13 @@ func _jump_to(target: int) -> void:
 			return
 
 func take_photo() -> void:
-	if capturing or not hud.photo or DisplayServer.get_name()=="headless":
+	if quitting or capturing or not hud.photo or DisplayServer.get_name()=="headless":
 		return
 	capturing = true
 	hud.queue_redraw()
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	if not playing or page!="" or not hud.photo:
+	if quitting or not playing or page!="" or not hud.photo:
 		capturing = false
 		return
 	var success := saves.write_photo(get_viewport().get_texture().get_image())
