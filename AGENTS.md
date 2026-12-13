@@ -18,7 +18,9 @@ Proyek game 3D single-player di Godot 4. Gunakan Bahasa Indonesia untuk diskusi 
 
 ## Skill lokal
 
-Kerjakan dalam satu sesi tanpa subagent. Gunakan hanya skill lokal proyek dalam `.agents/skills/<nama>/SKILL.md`. Baca petunjuknya sebelum memakai skill. Catat hasil verifikasi dan pekerjaan tersisa di [catatan progres](PROGRESS.md) pada setiap checkpoint.
+Koordinator utama membagi tugas, memantau perubahan, memeriksa diff dan menjalankan verifikasi integrasi sendiri. Gunakan subagent Agy Neon Extra High (`gemini-4-neon-xhigh`, effort `xhigh`) untuk review, penulisan kode dan perbaikan bug sesuai arahan pemilik. Pisahkan berkas yang diedit tiap subagent. Pastikan review independen dan laporkan bila model yang diminta tidak tersedia.
+
+Setiap subagent wajib membaca dan menerapkan skill yang relevan dari `.agents/skills/<nama>/SKILL.md` sebelum bekerja. Gunakan hanya skill lokal proyek. Saat memberi tugas, sebutkan skill yang sesuai. Minta subagent mencatat skill yang dipakai dan dampaknya pada pekerjaan. Koordinator memeriksa catatan pembacaan skill serta bukti pengujian sebelum menerima hasil. Catat hasil verifikasi dan pekerjaan tersisa di [catatan progres](PROGRESS.md) pada setiap checkpoint.
 
 | Tugas | Skill |
 |---|---|

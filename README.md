@@ -40,6 +40,8 @@ Di layar sentuh, arahkan stik ke atas untuk maju. Geser laut untuk menengok, cub
 
 ![Kamera kemudi dengan instrumen, kompas dan peta](docs/media/helm.png)
 
+Pemeriksaan APK Android 15 menggunakan emulator virtual mencakup [awal Survival dalam portrait](docs/media/android-survival.png) dan [kamera kemudi dalam landscape](docs/media/android-helm.png).
+
 ## Pengujian dan ekspor
 
 Jalankan dari akar proyek di PowerShell. Sesuaikan argumen `-Godot` dengan nama executable atau jalur editor lokal. Versi bawaan mencari editor portable dalam `.tools/godot/`. Direktori itu tidak masuk Git.
