@@ -1,0 +1,89 @@
+# Boat Wave — Game Design Document
+
+**Version:** 0.4 · **Updated:** 2026-12-13 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+
+## Ringkasan
+
+Pemain mengemudikan kapal kecil di lautan tanpa batas. Dari balik puncak ombak mungkin muncul batang kayu, punggung paus, atau siluet pulau yang sudah lama dicari. Pemain memilih kapan menerjang ombak, kapan mematikan mesin untuk memancing, dan kapan menghabiskan tabungan agar kapal sanggup berlayar lebih jauh.
+
+| Aspek | Keputusan |
+|---|---|
+| Pengalaman | Eksplorasi 3D, simulasi kapal, single-player, endless. Seluruh permainan inti bisa dimainkan offline. |
+| Pemain | Penggemar pelayaran santai yang sesekali ingin menguji kemampuan membaca ombak. |
+| Platform | Android dan iOS dengan sentuhan. Windows, macOS dan Linux dengan keyboard, mouse dan dukungan controller yang direncanakan. |
+| Kamera | Third-person dari belakang kapal. Zoom masuk sampai sudut pandang kemudi. |
+| Engine | Godot 4 untuk prototipe. Lihat [rancangan teknis](TDD.md). |
+| Arah | Kapal bergaya lukisan, gerak laut semi-realistis, radio lokal. Lihat [panduan seni](ART_DIRECTION.md). |
+
+## Prinsip desain
+
+1. **Ombak adalah tantangan utama.** Arah datang dan bentuk puncaknya harus terbaca sebelum pemain memilih sudut dan kecepatan.
+2. **Laut boleh sepi.** Sisakan waktu untuk menikmati suara mesin, memancing dan mengamati langit. Daratan harus terasa seperti penemuan besar.
+3. **Pemain adalah kapal.** Semua aktivitas berlangsung dari kapal, termasuk berdagang dan mengambil persediaan di pulau. Tidak ada avatar berjalan.
+4. **Horor hanya membangun suasana.** Radio aneh atau bayangan raksasa tidak mengubah kendali, merusak kapal, mengurangi sumber daya, atau memicu kematian. Badai fisik tetap berbahaya.
+5. **Perjalanan milik pemain.** Misi opsional, tanpa akhir wajib. Pemain offline tetap bisa membuka semua peningkatan fungsional.
+
+## Siklus bermain
+
+**Baca laut → pilih arah dan kecepatan → temukan persediaan atau tangkap ikan → konsumsi, simpan, atau jual → tingkatkan kapal → berlayar lebih jauh.**
+
+Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
+
+| Aspek | Creative | Survival |
+|---|---|---|
+| Tujuan | Bereksperimen dengan kapal dan kondisi laut | Menjaga kapal dan persediaan selama perjalanan |
+| Batas | [ASSUMPTION] Kapal dan upgrade bebas, tanpa biaya konsumsi. Bisa mengatur waktu dan cuaca. | Bahan bakar, lambung, mesin, air masuk, lapar, haus, stamina dan suhu |
+| Tenggelam | [ASSUMPTION] Tegakkan kembali kapal tanpa penalti | [Pulih di titik yang sama](features/boat/design.md) dengan sedikit kehilangan uang dan part |
+
+## Layar dan progres
+
+`Splash / Loading → New | Continue | Credit`. **New** memilih mode dan slot. **Continue** menampilkan beberapa slot lokal. Di laut, pemain bisa membuka **Settings**, **Boat Upgrade** dan **Save**.
+
+- **Ekonomi.** Saldo memakai USD ($) virtual. Jarak, peti, penjualan barang dan ikan, penemuan lokasi, foto satwa, badai yang dilalui dan pencapaian memberi peluang memperoleh uang. XP menaikkan level. Pemain juga bisa membeli kapal baru.
+- **Upgrade.** Pasang part temuan atau bayar dengan saldo. Persediaan pulau terbatas. Mesin, baling-baling, kemudi, lambung, penstabil, tangki, penyimpanan, penerangan dan alat pancing memengaruhi kemampuan kapal. Pemain membuka radar dan autopilot melalui upgrade.
+- **Memancing.** Perlambat kapal, lempar kail, tarik saat ikan menggigit. Catat spesies dan kelangkaan saat tertangkap, kemudian makan, simpan atau jual. Ada peluang mendapat hadiah tambahan. Contoh kelas koleksi meliputi Common, Rare dan Legendary.
+- **Monetisasi.** Iklan berhadiah sangat jarang dan sukarela, khusus mobile. Pembelian opsional sebatas kosmetik atau percepatan progres. Tidak ada interupsi saat berlayar, statistik eksklusif berbayar atau kewajiban terhubung untuk bermain.
+
+## Feature index
+
+`designed` berarti aturan awal tersedia. `idea` berarti cakupan tercatat dan detailnya akan dirancang kemudian. Keduanya belum menunjukkan implementasi.
+
+| Feature | Status | Scope | Summary | Docs |
+|---|---|---|---|---|
+| Laut | designed | M1 | Gelombang tenang hingga ekstrem, buih, ombak raksasa langka | [design](features/ocean/design.md) |
+| Kapal | designed | M1 | Daya apung, mesin, kemudi, kamera dan pemulihan | [design](features/boat/design.md) |
+| Langit dan cuaca | idea | M2 | Sehari 40 menit, fase bulan, cerah, berawan, hujan, kabut, petir, badai dan laut hening | — |
+| Perjalanan | idea | M2 | Kayu, paus, peti, part, daratan sangat langka dan interaksi dari kapal | — |
+| Menu dan save | idea | M3 | Dua mode, beberapa slot, pengaturan dan penyimpanan lokal | — |
+| Memancing | idea | M3 | Makanan, koleksi, kelangkaan, hadiah dan penjualan | — |
+| Survival | idea | M3 | Konsumsi, perbaikan, suhu, tenggelam dan pemulihan | — |
+| Ekonomi dan armada | idea | M3–M4 | XP, USD, upgrade dan pembelian kapal dari motorboat sampai yacht | — |
+| Navigasi dan NPC | idea | M4 | Radar sebagai minimap, autopilot, kapal NPC langka, barter atau jual beli dan misi opsional | — |
+| Bioma dan misteri | idea | M4 | Tropis, laut dalam, kutub, sabuk badai, laut berkabut, bioluminesensi dan perairan misterius | — |
+| Suasana | idea | M4 | Radio, instrumen, wiper, lampu, klakson, getaran, mesin bisa dimatikan, mode foto dan HUD tersembunyi | — |
+| Monetisasi | idea | M5 | Iklan berhadiah dan pembelian opsional dengan pengujian offline | — |
+
+## Milestones
+
+Mulai dengan **satu kapal yang menyenangkan untuk dikendalikan di laut kosong**. Lihat [roadmap dan kriteria pengujian](ROADMAP.md) untuk urutan selanjutnya.
+
+## Decisions
+
+| ID | Date | Decision | Alternatives considered | Why | Affects |
+|---|---|---|---|---|---|
+| D-001 | 2026-12-13 | Uji Godot 4 | Unity, Unreal | Pilihan awal pemilik proyek untuk lima platform | [TDD](TDD.md) |
+| D-002 | 2026-12-13 | Laut procedural tanpa akhir, kendali hanya pada kapal | Peta tetap, karakter berjalan | Pelayaran dan kelangkaan daratan menjadi fokus | [Laut](features/ocean/design.md) |
+| D-003 | 2026-12-13 | Respawn di posisi tenggelam | Muat ulang, permadeath | Pertahankan jarak tempuh sambil memberi konsekuensi ringan | [Kapal](features/boat/design.md) |
+| D-004 | 2026-12-13 | Portrait bawaan mobile, landscape didukung | Landscape saja | Pilihan pengguna untuk dua cara memegang perangkat | [Komposisi](ART_DIRECTION.md#komposisi) |
+| D-005 | 2026-12-13 | Horor atmosferis tanpa bahaya langsung | Makhluk menyerang | Pertahankan suasana santai | [Suara](ART_DIRECTION.md#suara) |
+| D-006 | 2026-12-13 | Permainan inti offline, layanan toko opsional | Ketergantungan koneksi | Perjalanan tetap tersedia tanpa jaringan | [Data lokal](TDD.md#penyimpanan-dan-layanan) |
+
+## Hal yang masih terbuka
+
+- Uji apakah kebutuhan Survival memberi alasan untuk memancing tanpa memotong waktu santai. Tentukan aturan Creative dan pemisahan koleksi antar-mode setelah uji itu.
+- Harga, laju XP, peluang tangkapan, batas iklan, distribusi toko desktop dan daftar perangkat minimum belum ditetapkan. Label `[ASSUMPTION]` menandai usulan yang masih perlu diuji.
+- Jurnal kapten otomatis, statistik seumur permainan dan fenomena seperti aurora atau gerhana masih berupa ide tambahan di luar target prototipe.
+
+## Change log
+
+**0.4 (2026-12-13)** — Konsolidasi konsep v0.3, lima pilihan arah seni dan referensi laut ke dokumen proyek pertama.
