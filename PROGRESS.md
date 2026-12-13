@@ -37,3 +37,8 @@ Buka [panduan proyek](AGENTS.md) dan [roadmap](docs/ROADMAP.md) sebelum melanjut
 - 144.000 langkah Creative menempuh 9.557,4 m dengan 9 pergantian acuan. Lompatan maksimum 0,136 m, lokasi aktif puncak 45, memori statis 105,2 → 105,6 MiB. Dokumentasi 41 berkas lulus tanpa kesalahan atau peringatan.
 - EXE Windows berjalan 300 frame headless tanpa error. Linux ELF, macOS ZIP, Android APK debug dan proyek Xcode diekspor. APK arm64-v8a dan x86_64 terverifikasi v2/v3. AAPT2 mengingatkan alias themed_icon yang tidak dipakai manifest. Ikon adaptif utama punya tiga lapisan. Tidak ada izin internet. Android 15 virtual mulai disiapkan. Belum ada pengujian ponsel, controller fisik, Linux, macOS, iOS ataupun toko produksi.
 - Lanjutkan verifikasi interaktif paket, uji emulator Android, pelaporan hasil, dan paket distribusi lokal. Jangan menyertakan SDK, kunci atau biner dalam Git.
+
+## Android 15 virtual
+
+- Emulator Android 15 x86-64 (API 35, WHPX, Vulkan llvmpipe, 540 x 960). APK debug berhasil dipasang saat Wi-Fi emulator mati. Layar awal portrait, New, Survival dan slot 1 diuji dengan sentuhan. [Bukti render Android](docs/media/android-survival.png). Setelah aplikasi masuk latar, berkas voyage-1.json ada. Launcher Quickstep emulator sempat tidak merespons saat boot. Emulator QA ditutup setelah pemeriksaan.
+- Berikutnya uji Continue setelah buka ulang, kemudi sentuh, pinch dan landscape. Periksa toast awal yang menutupi tepi tombol pada layar kecil. Perangkat fisik belum diuji. Gunakan AVD BoatWaveQA di .tools/test-android/avd, SDK .tools/android dan paket builds/android/BoatWave.apk. Siapkan paket desktop, verifikasi akhir dan sinkronisasi sumber privat.

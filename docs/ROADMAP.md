@@ -59,7 +59,7 @@ Uji layanan melalui lingkungan pengujian toko dan iklan. Bandingkan sesi tanpa j
 
 | Target | Pemeriksaan khusus | Bukti saat ini |
 |---|---|---|
-| Android | Portrait pertama kali, rotasi layar, sentuhan, latar, suhu | APK debug ARM64 dan x86-64 ditandatangani v2/v3. Belum diuji di ponsel fisik |
+| Android | Portrait pertama kali, rotasi layar, sentuhan, latar, suhu | APK debug v2/v3. Emulator Android 15 x86-64, 540×960, New → Survival → slot 1 dan penyimpanan saat masuk latar lolos. Uji rotasi, ARM64 dan ponsel fisik tersisa |
 | iOS | Build Xcode, area aman, rotasi, suspend dan resume | Proyek Xcode dihasilkan di Windows. Kompilasi, signing dan uji perangkat belum dijalankan |
 | Windows | Keyboard, mouse, controller, perubahan ukuran jendela | EXE x64 mulai dan keluar normal pada 300 frame headless. Uji interaksi scene dan render Vulkan di editor. Controller fisik belum diuji |
 | macOS | Input, skala layar, audio dan akses slot lokal | ZIP aplikasi tersedia tanpa signing atau notarization. Belum dijalankan pada Mac |
