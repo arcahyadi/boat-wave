@@ -20,6 +20,21 @@ func _initialize() -> void:
 			game.voyage.sky.override_state = 5
 			game.voyage.sky.climate = MarineWeather.CLIMATES[5]
 			game.voyage.sky.force_day(9.)
+			game.voyage.sky.rain = .87
+		if "night" in args:
+			game.voyage.sky.force_day(23.2)
+			game.boat.set_lamps(true)
+		if "wipe" in args:
+			game.boat.wipers = true
+		if "extreme" in args:
+			game.voyage.sky.override_state = 6
+			game.voyage.sky.climate = MarineWeather.CLIMATES[6]
+			game.voyage.field.trigger_rogue(Vector2(0,-64),Vector2.DOWN)
+			game.voyage.field.tick(12.)
+			game.voyage.field.set_sea(2.27)
+			var h: float = game.voyage.field.height(Vector2.ZERO)
+			game.boat.place(Transform3D(Basis.IDENTITY,Vector3(0,h,0)))
+			game.boat.position.y = h
 		if "ride" in args:
 			Input.action_press("ahead")
 		if "cast" in args:

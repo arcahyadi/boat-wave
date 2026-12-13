@@ -17,6 +17,7 @@ uniform float whitecaps = 1.0;
 uniform vec4 vessel;
 uniform vec4 propulsion;
 uniform float hull_scale = 1.0;
+uniform vec2 lamps;
 uniform float weather_detail = 1.0;
 
 varying vec3 pos;
@@ -66,7 +67,7 @@ void fragment(){
 	float churn = (1.-smoothstep(.02,1.25+.075*span,side))*smoothstep(1.8,3.1,aft)*(1.-smoothstep(3.,5.+speed*14.,aft));
 	float wake = speed*(trail+churn*.84);
 	float cell = mix(chop.a,flecks.a,.38);
-	float breaker = (squeeze-.122)*2.9*whitecaps + storm*.13;
+	float breaker = (squeeze-.132)*2.55*whitecaps + storm*.145;
 	float cushion = 1.-smoothstep(.0,.24,abs(length(vec2(side/1.14,(aft+.08)/2.91))-1.));
 	wake += cushion*(.3+.16*swell.b);
 	float amount = max(breaker,wake) + (swell.b-.5)*.41 + (chop.b-.5)*.37;
@@ -75,6 +76,11 @@ void fragment(){
 	vec3 milk = mix(vec3(.57,.78,.78),vec3(1.,.97,.84),clamp(dot(n,sun_vector),0.,1.))*light_level;
 	water = mix(water,milk,foam);
 	water += glow*vec3(.04,.88,.95)*(foam+shadow*.2);
+	float range = max(.01,lamps.y);
+	float spotlight = lamps.x*smoothstep(.2,2.3,-aft)*(1.-smoothstep(1.8,range,-aft));
+	spotlight *= 1.-smoothstep(.0,.6-.44*aft,side);
+	float cabin = lamps.x * (1.-smoothstep(1.,4.,length(vec2(side, aft-1.))));
+	water += vec3(1.,.62,.24)*(.065*cabin + spotlight*(.08 + chop.b*.17 + foam*.23));
 	float mist = 1.-exp(-haze*eye_dist);
 	ALBEDO = mix(water,horizon,clamp(mist,0.,1.));
 }

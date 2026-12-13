@@ -7,6 +7,7 @@ var orbit := 0.
 var pitch := 0.0
 var follow_yaw := 0.0
 var smooth_y := 0.
+var clearance := 0.
 var comfortable := true
 var _fresh := true
 
@@ -37,6 +38,7 @@ func follow(boat: Skiff, dt: float) -> void:
 	var heading := boat.forward()
 	var yaw := atan2(-heading.x,-heading.y)
 	if _fresh:
+		clearance = 0.
 		smooth_y = boat.position.y
 		follow_yaw = yaw
 		zoom = desired
@@ -57,9 +59,19 @@ func follow(boat: Skiff, dt: float) -> void:
 	var helm := boat.to_global(Vector3(0,1.828,.045)*length)
 	var tunnel := boat.to_global(Vector3(0,1.79,3.75)*length)
 	var path := chase.lerp(tunnel,smoothstep(.37,.74,zoom)).lerp(helm,inside)
-	var floor_y := boat.field.height(Vector2(path.x,path.z))
-	path.y = maxf(path.y,floor_y+.48)
-	var aim := -heading_basis.z + Vector3.DOWN*(lerpf(.175+slim*.009,.078,travel)+pitch)
+	# Lift the line of sight over a crest between the stern and the lens.
+	# Aim down by the same angle to keep the vessel inside the lower third.
+	var target := boat.position+Vector3.UP*length*1.32
+	var lift := .0
+	var probes := 1 if zoom>.83 else 4
+	for i in range(1,probes+1):
+		var u := float(i)/probes
+		var point := target.lerp(path,u)
+		var crest := boat.field.height(Vector2(point.x,point.z))
+		lift = maxf(lift,(crest+.57-point.y)/u)
+	clearance = maxf(lift,lerpf(clearance,lift,1.-exp(-dt*3.25)))
+	path.y += clearance
+	var aim := -heading_basis.z + Vector3.DOWN*(lerpf(.175+slim*.009,.078,travel)+pitch+clearance/maxf(stern_range,1.))
 	var look_basis := Basis.looking_at(aim.normalized(),Vector3.UP)
 	var helm_view := boat.basis*Basis(Vector3.UP,orbit)*Basis(Vector3.RIGHT,-.099-pitch)
 	var level_view := Basis(Vector3.UP,yaw+orbit)*Basis(Vector3.RIGHT,-.099-pitch)

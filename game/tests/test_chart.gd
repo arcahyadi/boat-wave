@@ -28,4 +28,5 @@ func _initialize() -> void:
 		digest += hash_id
 	print("320 seeds, ",seen.size()," charts, ",total," sites, ",islands," islands, ",whales," whales, ",bad," unsafe or unstable")
 	print("digest: ",digest.sha256_text())
-	quit(0 if seen.size()==320 and bad==0 and islands>0 and whales>islands else 1)
+	var pinned := "e47856e134f1cf403b7cda8b2e247616e7625bbc683546815415d725e95859b5"
+	quit(0 if seen.size()==320 and bad==0 and islands>0 and whales>islands and digest.sha256_text()==pinned else 1)

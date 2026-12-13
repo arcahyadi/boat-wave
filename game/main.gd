@@ -6,6 +6,7 @@ var boat: Skiff = preload("res://boat/skiff.tscn").instantiate()
 var controls := HelmInput.new()
 var audio := SeaAudio.new()
 var world := Encounters.new()
+var atmosphere := WeatherFX.new()
 var voyage := Voyage.new()
 var saves := SlotStore.new()
 var prefs: Dictionary
@@ -33,6 +34,7 @@ func _ready() -> void:
 	add_child(ocean)
 	add_child(audio)
 	add_child(world)
+	add_child(atmosphere)
 	add_child(camera)
 	boat.field = ocean.field
 	add_child(boat)
@@ -126,6 +128,7 @@ func _title_view(dt: float) -> void:
 	boat.rotation = Vector3(.036*sin(title_time*.84),.94+.075*sin(title_time*.18),.067*cos(title_time*.77))
 	camera.panorama(boat,title_time)
 	ocean.sync(boat.position,boat.forward(),0.)
+	atmosphere.update(ocean,boat,voyage.sky,camera,false)
 
 func begin(slot: int, from_save: bool, seed_value := 0) -> void:
 	var game: Voyage
@@ -206,6 +209,9 @@ func _notification(what: int) -> void:
 		return
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
 		if save_game(false):
+			initialized = false
+			audio.stop_all()
+			await get_tree().create_timer(.16,true,false,true).timeout
 			get_tree().quit()
 	elif what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if playing:
@@ -287,6 +293,7 @@ func _process(delta: float) -> void:
 		camera.follow(boat,delta)
 		ocean.sync(boat.position,boat.forward(),boat.speed,boat.scale_factor)
 		boat.animate()
+		atmosphere.update(ocean,boat,voyage.sky,camera,true)
 
 func _back() -> void:
 	if page=="title":

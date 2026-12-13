@@ -17,3 +17,8 @@ Buka [panduan proyek](AGENTS.md) dan [roadmap](docs/ROADMAP.md) sebelum melanjut
 - Tersedia mode Creative dan Survival, armada, perdagangan, cuaca, kamera, input, foto dan radio lokal. Ada 15 sumber audio hasil sintesis. Pengujian integrasi lanjutan masih berlangsung.
 - Build percobaan ada di builds/. iOS menghasilkan proyek Xcode saja, dengan variabel BOAT_WAVE_TEAM_ID. Perbaiki deteksi keluaran itu di tools/export.ps1. Android perlu uji ulang setelah pemasangan cmdline-tools untuk SDK lokal.
 - Berikutnya telusuri dua resource saat keluar dari headless, uji alur penuh dengan input, optimasi dan tambahkan efek cuaca, validasi Android, monetisasi uji dan dokumentasi. Jangan menyatakan perangkat nyata sudah diuji.
+
+## M2–M5 · Hasil integrasi
+- Simulasi headless 144.000 langkah pada 60 Hz melintasi 9.557,4 m, 4 wilayah, 6 cuaca, 9 perpindahan origin. Langkah maksimum 0,136 m. Memori statis 103,9 → 104,5 MiB. Alur dua proses lulus 23 + 3 pemeriksaan. Uji audio Dummy memverifikasi pemutaran dan penghentian loop OGG.
+- Sky quad menggantikan pembaruan radiance yang tidak diperlukan. Sebelum efek hujan, median waktu GPU pengukuran Vulkan 1280×720 turun dari 10,26 ke 7,29 ms. Komposisi portrait dan landscape serta efek kaca, hujan dan lampu diperiksa pada Windows.
+- APK debug berhasil ditandatangani dan diverifikasi. tools/export.ps1 sekarang memeriksa proyek Xcode saat ekspor iOS. Perlu ekspor ulang semua target setelah perubahan akhir, uji monetisasi tanpa transaksi nyata dan sinkronisasi dokumen.

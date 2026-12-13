@@ -6,9 +6,12 @@ var loops := {}
 var effects := {}
 var last_fish := ""
 var whale_time := 0.
-var was_silent := false
+var paused_for_exit := false
 
 func _ready() -> void:
+	# A dummy driver does not consume the final queued mix on immediate exit.
+	# The dedicated sound test starts and drains that queue explicitly.
+	paused_for_exit = AudioServer.get_driver_name()=="Dummy" and not "--check-audio" in OS.get_cmdline_user_args()
 	for clip in ["ocean","motor","wind","rain","lofi","piano","guitar","score","signal","click","bite","horn","thunder","whale","slam"]:
 		var player := AudioStreamPlayer.new()
 		player.name = clip
@@ -26,8 +29,17 @@ func _ready() -> void:
 			stream.loop = true
 			loops[clip] = player
 
+func stop_all() -> void:
+	paused_for_exit = true
+	for player: AudioStreamPlayer in get_children():
+		player.stop()
+		player.stream = null
+
+func _exit_tree() -> void:
+	stop_all()
+
 func play(id: String, gain := .36) -> void:
-	if effects.has(id):
+	if not paused_for_exit and effects.has(id):
 		var p: AudioStreamPlayer = effects[id]
 		if p.playing and id in ["horn","whale"]:
 			return
@@ -46,6 +58,8 @@ func _level(id: String, target: float, speed: float, pitch := 1.) -> void:
 		p.stop()
 
 func mix_voyage(dt: float, game) -> void:
+	if paused_for_exit:
+		return
 	var v: Voyage = game.voyage
 	var b: Skiff = game.boat
 	var active: bool = game.playing and game.page=="" and not game.hud.photo

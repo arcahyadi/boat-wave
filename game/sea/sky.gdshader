@@ -1,5 +1,11 @@
-shader_type sky;
-render_mode use_debanding;
+shader_type spatial;
+render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never, shadows_disabled;
+varying vec3 sight;
+void vertex(){
+	POSITION = vec4(VERTEX.xy,0.,1.);
+	vec4 ray = INV_PROJECTION_MATRIX * vec4(VERTEX.xy,1.,1.);
+	sight = mat3(INV_VIEW_MATRIX)*ray.xyz;
+}
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 horizon : source_color = vec3(.96,.73,.54);
 uniform vec3 sky_top : source_color = vec3(.27,.53,.62);
@@ -11,8 +17,8 @@ uniform float storm;
 uniform float night;
 uniform float moon_phase;
 
-void sky() {
-	vec3 dir = normalize(EYEDIR);
+void fragment() {
+	vec3 dir = normalize(sight);
 	float h = max(0.,dir.y);
 	float facing = max(0.,dot(dir,sun_vector));
 	float day = 1.-night;
@@ -38,5 +44,5 @@ void sky() {
 	vec3 shine = mix(shade, sun_tint, .58*rim+.18)*(1.-storm*.24);
 	vec3 clouds = mix(shade,shine,smoothstep(.03,.20,h)+.28*warmth);
 	vec3 color = mix(base,clouds,cloud*smoothstep(0.,.14,h)*.94);
-	COLOR = mix(horizon,color,smoothstep(-.005,.048,dir.y));
+	ALBEDO = mix(horizon,color,smoothstep(-.005,.048,dir.y));
 }

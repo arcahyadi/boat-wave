@@ -142,9 +142,8 @@ func wheelhouse(tier: int) -> void:
 			box(Vector3(x,1.79,z),Vector3(.092,1.06,.10),OAK)
 		box(Vector3(x,1.38,(stern-1.42)/2.),Vector3(.14,.082,stern+1.58),WOOD)
 		box(Vector3(x*1.04,1.86,-1.34),Vector3(.041,.86,.13),BONE)
-		# Partial windshield frames leave the view from the helm unobstructed.
-		box(Vector3(x*.79,1.846,-1.39),Vector3(.24,.803,.016),GLASS)
-		box(Vector3(x,1.823,-1.18),Vector3(.021,.823,.34),GLASS)
+		# The transparent windscreen and droplets are a separate material.
+		box(Vector3(x,1.823,-1.18),Vector3(.014,.823,.095),STEEL)
 		box(Vector3(x,1.02,stern),Vector3(.14,.46,.14),WOOD)
 		rod(Vector3(x,2.405,-.92),Vector3(x,2.53,-.92),.076,Color("fb3721",0.) if s<0 else Color("42fb94",0.))
 		rod(Vector3(x,2.53,-.92),Vector3(x,2.57,-.92),.084,INK)

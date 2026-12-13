@@ -108,7 +108,7 @@ func _draw() -> void:
 				var local := OceanChart.BIOMES[v.sky.region] as String
 				label_bar(Vector2(left+105,top+78),"%s   ·   %.1f km"%[local,d.metres*.001],false,201.)
 			var speed_label := ("%.1f  "%(b.speed*1.94384))+units
-			var y := bottom-31. if not touch or not portrait else bottom-174.
+			var y := bottom-31. if not portrait else bottom-(174. if touch else 105.)
 			var box := Rect2(center.x-133.,y-27.,266.,54.)
 			Ink.rect(self,box,PLATE,17,EDGE,1)
 			act_region("nav",box)
@@ -140,7 +140,7 @@ func _draw() -> void:
 				var hints := "WASD   Kemudi     C   Kamera     F   Pancing"
 				if app.controls.pad:
 					hints = "Stik kiri   Kemudi     RB   Kamera     X   Pancing"
-				if not portrait and safe.size.x>966.:
+				if not portrait and safe.size.x>1016.:
 					Ink.rect(self,Rect2(left,bottom-43,317,42),PLATE,12,EDGE,1)
 					Ink.text(self,Vector2(left+14,bottom-22),hints,14,Ink.PAPER,0)
 			draw_nearby(v,b,portrait,top,left,right,y)
@@ -183,6 +183,9 @@ func draw_nearby(v: Voyage,b: Skiff,vertical: bool,top: float,left: float,right:
 			var pos: Vector2 = app.camera.unproject_position(p+Vector3.UP*2.5)
 			pos.x = clampf(pos.x,left+86.,right-86.)
 			pos.y = clampf(pos.y,top+132.,y-87.)
+			# A swell may hide a faraway object. Leave the cabin silhouette clear.
+			if absf(pos.x-safe.get_center().x)<111. and pos.y>safe.position.y+safe.size.y*.43:
+				pos.y = safe.position.y+safe.size.y*.37
 			var tag := "%s  %d m"%[OceanChart.ITEMS[near.kind],near.dist]
 			var width := Ink.font(1).get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1.,13).x+26.
 			Ink.rect(self,Rect2(pos.x-width*.5,pos.y-15,width,30),Color("082731cd"),12)

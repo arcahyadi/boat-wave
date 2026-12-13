@@ -23,12 +23,18 @@ func _ready() -> void:
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(surface)
 	var ambient := WorldEnvironment.new()
-	var sky := Sky.new()
-	sky.sky_material = dome
-	sky.radiance_size = Sky.RADIANCE_SIZE_256
-	sky.process_mode = Sky.PROCESS_MODE_REALTIME
-	env.sky = sky
-	env.background_mode = Environment.BG_SKY
+	# The water already simulates its own sky reflection. Draw the sky once
+	# behind opaque geometry and avoid rebuilding an unused radiance cube.
+	var sky := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2,2)
+	sky.mesh = quad
+	sky.material_override = dome
+	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky.extra_cull_margin = 4096.
+	sky.ignore_occlusion_culling = true
+	add_child(sky)
+	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled = true

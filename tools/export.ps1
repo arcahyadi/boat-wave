@@ -17,6 +17,15 @@ foreach ($name in $Target) {
     & $binary --headless --path (Join-Path $root 'game') $mode $name $out *> $log
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
+    # iOS exports source and frameworks on Windows. Signing belongs to Xcode.
+    if($name -eq 'iOS') {
+        $out = Join-Path $root 'builds/ios/BoatWave.xcodeproj/project.pbxproj'
+        if(Test-Path -LiteralPath $out) {
+            $project = [System.IO.File]::ReadAllText($out)
+            $quoted = $project.Replace(' = $(BOAT_WAVE_TEAM_ID);',' = "$(BOAT_WAVE_TEAM_ID)";')
+            if($quoted -ne $project){ [System.IO.File]::WriteAllText($out, $quoted, [System.Text.UTF8Encoding]::new($false)) }
+        }
+    }
     if($code -ne 0 -or !(Test-Path -LiteralPath $out) -or (Get-Item -LiteralPath $out).LastWriteTimeUtc -lt $started -or (Select-String -LiteralPath $log -Pattern '(SCRIPT ERROR|SHADER ERROR|ERROR):' -Quiet)) {
         $issues += $name
         Write-Output "Failed $name ($code)"
