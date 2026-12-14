@@ -3,7 +3,10 @@ extends Control
 
 const PLATE := Color("061d29d7")
 const EDGE := Color("b7d8cb60")
-const DIR := ["U","TL","T","TG","S","BD","B","BL"]
+const DIR_KEYS: Array[String] = [
+	"hud.compass.n", "hud.compass.ne", "hud.compass.e", "hud.compass.se",
+	"hud.compass.s", "hud.compass.sw", "hud.compass.w", "hud.compass.nw"
+]
 var app
 var regions := {}
 var stick_center := Vector2.ZERO
@@ -20,6 +23,7 @@ var toast_time := .0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	accessibility_name = L10n.t("hud.a11y.root")
 
 func release() -> void:
 	stick_id = -42
@@ -45,10 +49,36 @@ func act_region(key: String, box: Rect2) -> void:
 		regions[key] = []
 	regions[key].append(box)
 
+func _compass_dir(bearing: int) -> String:
+	return L10n.t(DIR_KEYS[roundi(bearing / 45.) % 8])
+
+func _button_label(id: String) -> String:
+	match id:
+		"menu":
+			return L10n.t("hud.btn.menu")
+		"gear":
+			return L10n.t("hud.btn.gear")
+		"hold":
+			return L10n.t("hud.btn.hold")
+		"camera":
+			return L10n.t("hud.btn.camera")
+		"photo":
+			return L10n.t("hud.btn.photo_exit")
+		"shutter":
+			return L10n.t("hud.btn.shutter")
+		"cast":
+			return L10n.t("hud.btn.cast")
+		"engine":
+			return L10n.t("hud.btn.engine")
+		"radio":
+			return L10n.t("hud.btn.radio")
+		_:
+			return ""
+
 func _add_button(buttons: Array, id: String, center_pos: Vector2, ico: String, highlight := false) -> Rect2:
 	var r := Rect2(center_pos - Vector2(24., 24.), Vector2(48., 48.))
 	act_region(id, r)
-	buttons.append({"id": id, "center": center_pos, "rect": r, "ico": ico, "highlight": highlight})
+	buttons.append({"id": id, "center": center_pos, "rect": r, "ico": ico, "highlight": highlight, "label": _button_label(id)})
 	return r
 
 func strip(p: Vector2, w: float, value: float, color: Color) -> void:
@@ -105,13 +135,13 @@ func _make_bar(kind: String, label: String, top_y: float, lane_left: float, lane
 func _survival_warning(d: Dictionary) -> String:
 	if d.creative:
 		return ""
-	var warning := ""
+	var warning: String = ""
 	if d.food < 24. or d.drink < 24. or d.energy < 15.:
-		warning = "Bekal menipis · Persediaan"
+		warning = L10n.t("hud.warn.supplies")
 	if d.fuel <= 0. or d.motor <= 0.:
-		warning = "Mesin terhenti · Persediaan"
+		warning = L10n.t("hud.warn.engine")
 	if d.water > 25.:
-		warning = "Air masuk %d%% · Kuras" % roundi(float(d.water))
+		warning = L10n.t("hud.warn.water") % roundi(float(d.water))
 	return warning
 
 func _band_lane(base_left: float, base_right: float, band_top: float, band_bottom: float, portrait: bool, header_bottom: float, biome_rect: Rect2, radar_rect: Rect2, stick_rect: Rect2, engine_rect: Rect2) -> Vector2:
@@ -157,9 +187,10 @@ func compute_layout() -> Dictionary:
 		return view
 	if photo:
 		view.mode = "photo"
+		accessibility_name = L10n.t("hud.photo.title")
 		_add_button(buttons, "photo", Vector2(left + 24., top + 24.), "exit")
 		_add_button(buttons, "shutter", Vector2(center.x, bottom - 32.), "camera", true)
-		bars.append(_make_bar("photo_title", "Mode foto", top + 3., left + 58., right - 58., center.x, 42.))
+		bars.append(_make_bar("photo_title", L10n.t("hud.photo.title"), top + 3., left + 58., right - 58., center.x, 42.))
 		if toast_time > 0.:
 			bars.append(_make_bar("toast", toast, top + 58., left, right, center.x, 42., 0., 16, 32.))
 		return view
@@ -169,12 +200,13 @@ func compute_layout() -> Dictionary:
 			bars.append(_make_bar("toast", toast, top + 12., left, right, center.x, 42., 0., 16, 32.))
 		return view
 	view.mode = "play"
+	accessibility_name = L10n.t("hud.a11y.root")
 	var v: Voyage = app.voyage
 	var b: Skiff = app.boat
 	var d: Dictionary = v.d
 	var bearing := posmod(roundi(rad_to_deg(b.forward().angle()) + 90.), 360)
-	var compass: String = DIR[roundi(bearing / 45.) % 8]
-	var active := "PILOT" if v.pilot else ("MESIN MATI" if not b.engine else "")
+	var compass: String = _compass_dir(bearing)
+	var active: String = L10n.t("hud.status.pilot") if v.pilot else (L10n.t("hud.status.engine_off") if not b.engine else "")
 	var weather: String = MarineWeather.LABELS[v.sky.state]
 	var weather_sep := " / " if portrait else "  /  "
 	var weather_txt := v.sky.clock_text() + weather_sep + weather
@@ -183,10 +215,12 @@ func compute_layout() -> Dictionary:
 	var hud_w := minf(166., maxf(136., right - left - 116.)) if portrait else minf(194., maxf(160., (right - left) * .28))
 	var cbox := Rect2(center.x - hud_w * .5, top, hud_w, 59.)
 	act_region("nav", cbox)
+	var heading_txt: String = "%03d°  %s" % [bearing, compass]
+	var heading_fit := _fit_text(heading_txt, hud_w - 14., 18, 12, 1)
 	var weather_fit := _fit_text(weather_txt, hud_w - 14., 12 if portrait else 14, 10, 0)
 	view.cbox = {
-		"rect": cbox, "heading": "%03d°  %s" % [bearing, compass], "bearing": bearing,
-		"weather": weather_fit.text, "weather_fs": weather_fit.fs
+		"rect": cbox, "heading": heading_fit.text, "heading_fs": heading_fit.fs, "heading_w": heading_fit.width,
+		"bearing": bearing, "weather": weather_fit.text, "weather_fs": weather_fit.fs
 	}
 	var header_bottom := top + 59.
 	var biome_rect := Rect2()
@@ -200,20 +234,24 @@ func compute_layout() -> Dictionary:
 		var account_w := minf(193., maxf(136., cbox.position.x - (left + 57.) - 10.))
 		var account := Rect2(left + 57., top, account_w, 48.)
 		act_region("journal", account)
-		var total := "Creative" if d.creative else Catalog.usd(int(d.cash))
-		var total_fit := _fit_text(total, account_w - 88., 18, 13, 1)
-		view.account = {"rect": account, "total": total_fit.text, "total_fs": total_fit.fs, "level": "Lv. %d" % v.level()}
+		var total: String = L10n.t("hud.mode.creative") if d.creative else Catalog.usd(int(d.cash))
+		var level_txt: String = L10n.t("hud.level") % v.level()
+		var level_w: float = Ink.font(1).get_string_size(level_txt, HORIZONTAL_ALIGNMENT_LEFT, -1., 15).x
+		var total_fit := _fit_text(total, account_w - maxf(88., level_w + 42.), 18, 11, 1)
+		view.account = {"rect": account, "total": total_fit.text, "total_fs": total_fit.fs, "level": level_txt, "level_w": level_w}
 		var local: String = OceanChart.BIOMES[v.sky.region]
 		var biome_max_r := minf(left + 250., cbox.position.x - 10.)
-		var biome_bar := _make_bar("biome", "%s   ·   %.1f km" % [local, float(d.metres) * .001], top + 57., left, biome_max_r, left, 42., minf(201., biome_max_r - left))
+		var biome_bar := _make_bar("biome", L10n.t("hud.biome.distance") % [local, float(d.metres) * .001], top + 57., left, biome_max_r, left, 42., minf(201., biome_max_r - left))
 		biome_rect = biome_bar.rect
 		bars.append(biome_bar)
 	var y := bottom - 31. if not portrait else bottom - (174. if touch else 105.)
 	var box_w := minf(266., right - left)
 	var box := Rect2(center.x - box_w * .5, y - 27., box_w, 54.)
 	act_region("nav", box)
+	var speed_txt: String = L10n.t("hud.speed.knots") % (b.speed * 1.94384)
+	var speed_fit := _fit_text(speed_txt, 90., 19, 12, 1)
 	view.telemetry = {
-		"rect": box, "y": y, "speed": ("%.1f  kn" % (b.speed * 1.94384)),
+		"rect": box, "y": y, "speed": speed_fit.text, "speed_fs": speed_fit.fs,
 		"fuel": clampf(float(d.fuel) / float(v.max_fuel()), 0., 1.),
 		"hull": clampf(float(d.hull) * .01, 0., 1.)
 	}
@@ -231,12 +269,13 @@ func compute_layout() -> Dictionary:
 	else:
 		_add_button(buttons, "cast", Vector2(right - 24., bottom - 24.), "fish")
 		_add_button(buttons, "radio", Vector2(right - 80., bottom - 24.), "radio", app.prefs.music > 0)
-		var hints := "WASD   Kemudi     C   Kamera     F   Pancing"
-		if app.controls.pad:
-			hints = "Stik kiri   Kemudi     RB   Kamera     X   Pancing"
+		var hints: String = L10n.t("hud.hints.gamepad") if app.controls.pad else L10n.t("hud.hints.keyboard")
 		if not portrait and safe.size.x > 1016.:
-			hints_rect = Rect2(left, bottom - 43., 317., 42.)
-			var hints_fit := _fit_text(hints, hints_rect.size.x - 24., 14, 11, 0)
+			var max_hints_w: float = maxf(317., box.position.x - left - 12.)
+			var natural_hints_w: float = Ink.font(0).get_string_size(hints, HORIZONTAL_ALIGNMENT_LEFT, -1., 14).x + 24.
+			var hints_w: float = clampf(natural_hints_w, 317., max_hints_w)
+			hints_rect = Rect2(left, bottom - 43., hints_w, 42.)
+			var hints_fit := _fit_text(hints, hints_rect.size.x - 24., 14, 10, 0)
 			view.hints = {"rect": hints_rect, "text": hints_fit.text, "fs": hints_fit.fs}
 	var radar_rect := Rect2()
 	if v.rank("radar") > 0:
@@ -257,8 +296,8 @@ func compute_layout() -> Dictionary:
 		var fish_x := clampf(center.x - panel_w * .5, fish_lane.x, maxf(fish_lane.x, fish_lane.y - panel_w))
 		var fish_box := Rect2(fish_x, fish_top, panel_w, panel_h)
 		act_region("cast", fish_box)
-		var title := "Menanti umpan disambar…"
-		var detail := "Sentuh untuk menarik kembali" if touch else ("X   ·   Batalkan" if app.controls.pad else "F   ·   Batalkan")
+		var title: String = L10n.t("hud.fish.wait.title")
+		var detail: String = L10n.t("hud.fish.wait.touch") if touch else (L10n.t("hud.fish.wait.pad") if app.controls.pad else L10n.t("hud.fish.wait.key"))
 		var col := Ink.PAPER
 		if v.fishing == "result" and v.catch_id >= 0 and v.catch_id < Catalog.FISH.size():
 			var item: Array = Catalog.FISH[v.catch_id]
@@ -266,8 +305,8 @@ func compute_layout() -> Dictionary:
 			title = str(item[0]) + "   /   " + str(Catalog.RARITY[int(item[1])])
 			detail = v.reward
 		elif v.fishing == "bite":
-			title = "Tarik saat jarum di warna emas"
-			detail = "Ketuk di sini" if touch else ("X  •  Tarik" if app.controls.pad else "F  •  Tarik")
+			title = L10n.t("hud.fish.bite.title")
+			detail = L10n.t("hud.fish.bite.touch") if touch else (L10n.t("hud.fish.bite.pad") if app.controls.pad else L10n.t("hud.fish.bite.key"))
 		var title_fit := _fit_text(title, panel_w - 16., 17, 11, 1)
 		var detail_fit := _fit_text(detail, panel_w - 16., 14, 11, 0)
 		view.fish = {
@@ -286,7 +325,7 @@ func compute_layout() -> Dictionary:
 		var found: Dictionary = app.world.nearest
 		if not found.is_empty():
 			var hint := "" if touch else ("A · " if app.controls.pad else "E · ")
-			var take: String = "Foto paus" if found.kind == "whale" else str(OceanChart.ITEMS.get(found.kind, found.kind))
+			var take: String = L10n.t("hud.collect.whale") if found.kind == "whale" else str(OceanChart.ITEMS.get(found.kind, found.kind))
 			var collect_top := cursor_bottom - 44.
 			var collect_lane := _band_lane(left, right, collect_top, cursor_bottom, portrait, header_bottom, biome_rect, radar_rect, stick_rect, engine_rect)
 			var collect_bar := _make_bar("collect", hint + take, collect_top, collect_lane.x, collect_lane.y, center.x, 44., 0., 16, 28., true, "collect")
@@ -345,7 +384,7 @@ func compute_layout() -> Dictionary:
 						sight_right = minf(sight_right, engine_rect.position.x - 8.)
 					if sight_right - sight_left >= 64.:
 						var label_name: String = str(OceanChart.ITEMS.get(near.kind, near.kind))
-						var tag := "%s  %d m" % [label_name, roundi(float(near.dist))]
+						var tag: String = L10n.t("hud.sighting.distance") % [label_name, roundi(float(near.dist))]
 						var tag_fit := _fit_text(tag, sight_right - sight_left - 26., 13, 10, 1)
 						var width := minf(sight_right - sight_left, float(tag_fit.width) + 26.)
 						var half_w := width * .5
@@ -370,22 +409,24 @@ func _draw() -> void:
 		var cbox: Rect2 = c.rect
 		Ink.rect(self, cbox, PLATE, 10, EDGE, 1)
 		# Moving five-degree ticks flank the fixed central bearing.
+		var clear_half: float = maxf(42., float(c.get("heading_w", 72.)) * .5 + 6.)
 		for index in range(-11,12):
 			var dx := (index*5-int(c.bearing)%5)*1.56
-			if absf(dx)<42. or absf(dx)>cbox.size.x*.5-9.:
+			if absf(dx)<clear_half or absf(dx)>cbox.size.x*.5-9.:
 				continue
 			var x := cbox.get_center().x+dx
 			var major := (int(c.bearing)/5+index)%3==0
 			var top := cbox.position.y+(11. if major else 15.)
 			draw_line(Vector2(x,top),Vector2(x,cbox.position.y+21.),Ink.GOLD if major else Ink.DUST,1.)
-		Ink.text(self, Vector2(cbox.position.x, cbox.position.y + 17.), c.heading, 18, Ink.PAPER, 1, HORIZONTAL_ALIGNMENT_CENTER, cbox.size.x)
+		Ink.text(self, Vector2(cbox.position.x + 7., cbox.position.y + 17.), c.heading, int(c.get("heading_fs", 18)), Ink.PAPER, 1, HORIZONTAL_ALIGNMENT_CENTER, cbox.size.x - 14.)
 		Ink.text(self, Vector2(cbox.position.x + 7., cbox.position.y + 40.), c.weather, int(c.weather_fs), Ink.MINT, 0, HORIZONTAL_ALIGNMENT_CENTER, cbox.size.x - 14.)
 	if not view.account.is_empty():
 		var acc: Dictionary = view.account
 		var ar: Rect2 = acc.rect
 		Ink.rect(self, ar, PLATE, 14, EDGE, 1)
 		Ink.text(self, Vector2(ar.position.x + 17., ar.get_center().y), acc.total, int(acc.total_fs), Ink.PAPER, 1)
-		Ink.text(self, Vector2(ar.end.x - 89., ar.get_center().y), acc.level, 15, Ink.MINT, 1, HORIZONTAL_ALIGNMENT_RIGHT, 74.)
+		var level_box_w: float = maxf(74., float(acc.get("level_w", 74.)) + 8.)
+		Ink.text(self, Vector2(ar.end.x - level_box_w - 15., ar.get_center().y), acc.level, 15, Ink.MINT, 1, HORIZONTAL_ALIGNMENT_RIGHT, level_box_w)
 	if not view.telemetry.is_empty():
 		var t: Dictionary = view.telemetry
 		var box: Rect2 = t.rect
@@ -394,7 +435,7 @@ func _draw() -> void:
 		Ink.rect(self, box, PLATE, 12, EDGE, 1)
 		for s: float in [-1.,1.]:
 			draw_line(Vector2(cx+48.*s,ty-10.),Vector2(cx+48.*s,ty+10.),EDGE,1.)
-		Ink.text(self, Vector2(cx - 50., ty), t.speed, 19, Ink.PAPER, 1, HORIZONTAL_ALIGNMENT_CENTER, 100.)
+		Ink.text(self, Vector2(cx - 46., ty), t.speed, int(t.get("speed_fs", 19)), Ink.PAPER, 1, HORIZONTAL_ALIGNMENT_CENTER, 92.)
 		for j in 2:
 			var x := cx - 119. if j == 0 else cx + 58.
 			var value: float = t.fuel if j == 0 else t.hull
@@ -450,8 +491,8 @@ func incoming_wave(v: Voyage, b: Skiff) -> String:
 	if dist < -5. or dist > 144.:
 		return ""
 	var bearing := posmod(roundi(rad_to_deg((-v.field.rogue_dir).angle()) + 90.), 360)
-	var source: String = DIR[roundi(bearing / 45.) % 8]
-	return "Ombak · %s %d m" % [source, maxi(0, roundi(dist))]
+	var source: String = _compass_dir(bearing)
+	return L10n.t("hud.warn.wave") % [source, maxi(0, roundi(dist))]
 
 func draw_radar(pos: Vector2, boat: Skiff, radius := 54.) -> void:
 	draw_circle(pos, radius, PLATE)

@@ -232,7 +232,8 @@ func run_all() -> bool:
 	check(app.page == "save_fail" and app.save_failed_action == "leave", "leave failure opens save_fail confirmation")
 	var leave_btn := find_button("discard_exit")
 	check(find_button("retry_save") != null and find_button("cancel") != null and leave_btn != null, "leave save_fail shows retry/cancel/discard buttons")
-	check(leave_btn != null and leave_btn.title == "Kembali ke judul tanpa menyimpan" and leave_btn.caution, "leave confirmation uses explicit destructive title")
+	var leave_discard_title: String = L10n.t("menu.save_fail.leave_discard")
+	check(leave_btn != null and leave_btn.title == leave_discard_title and leave_discard_title != "menu.save_fail.leave_discard" and leave_btn.caution, "leave confirmation uses explicit destructive title")
 	check(root.gui_get_focus_owner() == find_button("retry_save"), "retry_save gets initial focus")
 	var stale_leave_discard := leave_btn
 	var writes_before_stale := flaky.write_calls
@@ -260,7 +261,8 @@ func run_all() -> bool:
 	await frames(4)
 	check(app.page == "save_fail" and app.save_failed_action == "quit" and app.initialized, "close request failure opens save_fail for quit")
 	var quit_btn := find_button("discard_exit")
-	check(quit_btn != null and quit_btn.title == "Keluar tanpa menyimpan" and quit_btn.caution, "quit confirmation uses explicit exit label")
+	var quit_discard_title: String = L10n.t("menu.save_fail.quit_discard")
+	check(quit_btn != null and quit_btn.title == quit_discard_title and quit_discard_title != "menu.save_fail.quit_discard" and quit_btn.caution, "quit confirmation uses explicit exit label")
 	await choose("cancel")
 	check(app.page == "" and app.save_failed_action == "" and app.save_failed_reason == "" and app.initialized and not paused, "cancel close request resumes without quitting")
 
@@ -271,7 +273,9 @@ func run_all() -> bool:
 	await frames(3)
 	check(app.page == "save_fail" and app.save_failed_action == "save" and app.playing and paused, "F5 manual save failure opens save_fail")
 	check(find_button("retry_save") != null and find_button("cancel") != null and find_button("discard_exit") == null, "F5 save_fail offers only retry and cancel, never discard_exit")
-	check(not list_notes().contains("keluar tanpa menyimpan"), "F5 save_fail note does not mention exiting without saving")
+	var stay_note: String = L10n.t("menu.save_fail.note_stay")
+	var exit_note: String = L10n.t("menu.save_fail.note_exit")
+	check(stay_note != "menu.save_fail.note_stay" and list_notes().contains(stay_note) and not list_notes().contains(exit_note), "F5 save_fail note does not mention exiting without saving")
 	check(root.gui_get_focus_owner() == find_button("retry_save"), "F5 save_fail focuses retry_save")
 	app.pressed("discard_exit")
 	app.pressed("leave")
@@ -341,18 +345,19 @@ func run_all() -> bool:
 	var damaged_attempts := flaky.slot_attempts
 	await choose("save")
 	await frames(3)
-	check(app.page == "save_fail" and app.save_failed_action == "save" and app.save_failed_reason.contains("rusak") and find_button("discard_exit") == null, "damaged save pause Save opens non-destructive save_fail with damaged reason")
-	flaky.message = "Tersimpan   ·   Slot 2"
+	var corrupt_msg: String = L10n.t("app.save.corrupt")
+	check(corrupt_msg != "app.save.corrupt" and app.page == "save_fail" and app.save_failed_action == "save" and app.save_failed_reason == corrupt_msg and find_button("discard_exit") == null, "damaged save pause Save opens non-destructive save_fail with damaged reason")
+	flaky.message = L10n.t("app.save.saved_slot") % 2
 	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	app.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	app.ui.refresh()
 	await frames(3)
-	check(flaky.write_calls == damaged_writes + 1 and flaky.slot_attempts == damaged_attempts and app.save_failed_reason.contains("rusak") and list_notes().contains("rusak"), "focus loss and refresh preserve damaged failure reason without extra writes")
+	check(flaky.write_calls == damaged_writes + 1 and flaky.slot_attempts == damaged_attempts and app.save_failed_reason == corrupt_msg and list_notes().contains(corrupt_msg), "focus loss and refresh preserve damaged failure reason without extra writes")
 	check(FileAccess.get_file_as_string(slot2_path) == "{", "damaged save untouched across focus loss")
 	await choose("cancel")
 	check(app.page == "pause" and app.playing, "cancel damaged pause Save returns to pause")
 	await choose("leave")
-	check(app.page == "save_fail" and flaky.message.contains("rusak"), "damaged save blocks leave with damaged notice")
+	check(app.page == "save_fail" and flaky.message == corrupt_msg, "damaged save blocks leave with damaged notice")
 	await choose("retry_save")
 	check(app.page == "save_fail" and FileAccess.get_file_as_string(slot2_path) == "{", "retry refuses to overwrite damaged save")
 	await choose("discard_exit")
@@ -368,7 +373,8 @@ func run_all() -> bool:
 	write_raw(slot3_path, newer_json)
 	await tap(KEY_ESCAPE)
 	await choose("leave")
-	check(app.page == "save_fail" and flaky.message.contains("lebih baru"), "newer save blocks leave with newer notice")
+	var newer_msg: String = L10n.t("app.save.newer_version")
+	check(newer_msg != "app.save.newer_version" and app.page == "save_fail" and flaky.message == newer_msg, "newer save blocks leave with newer notice")
 	await choose("retry_save")
 	check(app.page == "save_fail" and FileAccess.get_file_as_string(slot3_path) == newer_json, "retry refuses to overwrite newer save")
 	await choose("discard_exit")
@@ -469,8 +475,8 @@ func run_all() -> bool:
 	# 6. Layout sweep for save_fail across portrait, landscape, tablet, square, and ultrawide viewports.
 	for action: String in ["save", "leave", "quit"]:
 		app.save_failed_action = action
-		app.save_failed_reason = "Data slot rusak. Berkas asli tetap disimpan."
-		flaky.message = "Data slot rusak. Berkas asli tetap disimpan."
+		app.save_failed_reason = L10n.t("app.save.corrupt")
+		flaky.message = L10n.t("app.save.corrupt")
 		for wh: Vector2i in [Vector2i(1280, 720), Vector2i(2560, 1080), Vector2i(1080, 2340), Vector2i(768, 1024), Vector2i(600, 600)]:
 			root.size = wh
 			await process_frame

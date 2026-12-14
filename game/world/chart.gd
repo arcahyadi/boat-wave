@@ -4,15 +4,45 @@ extends RefCounted
 ## Stateless sector generator. The same signed sector indices always give the
 ## same IDs. A hash for each stream decouples fishing and weather from visuals.
 const CELL := 128
-const BIOMES := ["Laut Tropis","Palung Biru","Laut Kutub","Sabuk Badai","Laut Kabut","Teluk Pendar","Perairan Asing"]
-const ITEMS := {"crate":"Peti persediaan","log":"Kayu hanyut","drum":"Drum bahan bakar",
-	"part":"Suku cadang","whale":"Paus bungkuk","island":"Pulau karang","ice":"Bongkah es",
-	"merchant":"Kapal dagang","fisher":"Kapal nelayan","research":"Kapal riset",
-	"tanker":"Kapal tanker","service":"Kapal bengkel","cargo":"Kapal kargo","yacht":"Kapal pesiar",
-	"wreck":"Kapal terbengkalai","ghost":"Kapal tanpa awak"}
+const _BIOME_KEYS: Array[String] = [
+	"sim.biome.0","sim.biome.1","sim.biome.2","sim.biome.3",
+	"sim.biome.4","sim.biome.5","sim.biome.6"
+]
+const _ITEM_ORDER: Array[String] = [
+	"crate","log","drum","part","whale","island","ice",
+	"merchant","fisher","research","tanker","service","cargo","yacht",
+	"wreck","ghost"
+]
 const TRADERS := ["merchant","fisher","research","tanker","service","cargo","yacht"]
 const SUPPLIES := ["crate","drum","part","wreck"]
 const OBSTACLES := ["log","ice","island"]
+
+static var _biomes_cache: Dictionary = {}
+static var _items_cache: Dictionary = {}
+
+static var BIOMES: Array[String]:
+	get:
+		var loc: String = L10n.current
+		if not _biomes_cache.has(loc):
+			var built: Array[String] = []
+			for key: String in _BIOME_KEYS:
+				built.append(L10n.t(key))
+			built.make_read_only()
+			_biomes_cache[loc] = built
+		var result: Array[String] = _biomes_cache[loc]
+		return result
+
+static var ITEMS: Dictionary[String, String]:
+	get:
+		var loc: String = L10n.current
+		if not _items_cache.has(loc):
+			var built: Dictionary[String, String] = {}
+			for kind: String in _ITEM_ORDER:
+				built[kind] = L10n.t("sim.item." + kind)
+			built.make_read_only()
+			_items_cache[loc] = built
+		var result: Dictionary[String, String] = _items_cache[loc]
+		return result
 var world_seed := 1
 
 func _init(world_key := 1) -> void:
@@ -34,7 +64,7 @@ func region(x: float,z: float) -> int:
 	var b := floori((z+1100.)/2200.)
 	if a==0 and b==0:
 		return 0
-	return number(a,b,64)%BIOMES.size()
+	return number(a,b,64)%_BIOME_KEYS.size()
 
 func sector(ix: int, iz: int) -> Array[Dictionary]:
 	if ix==0 and iz==0:

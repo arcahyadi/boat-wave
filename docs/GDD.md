@@ -1,6 +1,6 @@
 # Boat Wave — Game Design Document
 
-**Version:** 0.7 · **Updated:** 2026-12-14 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.8 · **Updated:** 2026-12-14 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 ## Ringkasan
 
@@ -37,7 +37,7 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 
 ## Layar dan progres
 
-`Splash / Loading → New | Continue | Credit`. **New** memilih mode dan slot. **Continue** menampilkan beberapa slot lokal. Di laut, pemain bisa membuka **Settings**, **Boat Upgrade** dan **Save**.
+**Pelayaran baru** membuka pilihan mode dan slot. **Lanjutkan** menampilkan perjalanan tersimpan. Di laut, pemain dapat membuka **Pengaturan**, **Bengkel kapal** dan **Simpan**.
 
 - **Ekonomi.** Saldo memakai USD ($) virtual. Jarak, peti, penjualan barang dan ikan, penemuan lokasi, foto satwa, badai yang dilalui dan pencapaian memberi peluang memperoleh uang. XP menaikkan level. Pemain juga bisa membeli kapal baru.
 - **Upgrade.** Pasang part temuan atau bayar dengan saldo. Persediaan pulau terbatas. Mesin, baling-baling, kemudi, lambung, penstabil, tangki, penyimpanan, penerangan dan alat pancing memengaruhi kemampuan kapal. Pemain membuka radar dan autopilot melalui upgrade.
@@ -54,7 +54,7 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 | Kapal | implemented | M1 | Daya apung, mesin, kemudi, kamera dan pemulihan. Kaca lipat pada perahu awal | [design](features/boat/design.md) |
 | Langit dan cuaca | implemented | M2 | Sehari 40 menit, fase bulan, cerah, berawan, hujan, kabut, petir, badai dan laut hening | [design](features/weather/design.md) |
 | Perjalanan | implemented | M2 | Kayu, paus, peti, part, daratan sangat langka dan interaksi dari kapal | [design](features/exploration/design.md) |
-| Menu dan save | implemented | M3 | Dua mode, beberapa slot, pengaturan dan penyimpanan lokal | [design](features/saves/design.md) |
+| Menu dan save | implemented | M3 | Dua mode, beberapa slot, delapan bahasa dan penyimpanan lokal | [design](features/saves/design.md) |
 | Memancing | implemented | M3 | Makanan, koleksi, kelangkaan, hadiah dan penjualan | [design](features/fishing/design.md) |
 | Survival | implemented | M3 | Konsumsi, perbaikan, suhu, tenggelam dan pemulihan | [design](features/survival/design.md) |
 | Ekonomi dan armada | implemented | M3–M4 | XP, USD, upgrade dan pembelian kapal dari motorboat sampai yacht | [design](features/fleet/design.md) |
@@ -65,7 +65,7 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 
 ## Milestones
 
-Prototipe 0.1.0 mencakup M1 sampai M4. [Perbandingan visual](ROADMAP.md#prototipe-visual) mencakup laut, kapal, cuaca dan kamera. M5 berfokus pada pengalaman offline. Integrasi toko dan iklan ditunda.
+Prototipe 0.1.1 mencakup M1 sampai M4 dan [delapan bahasa offline](features/saves/design.md#bahasa). [Perbandingan visual](ROADMAP.md#prototipe-visual) mencakup laut, kapal, cuaca dan kamera. M5 berfokus pada pengalaman offline. Integrasi toko dan iklan ditunda.
 
 ## Decisions
 
@@ -79,6 +79,7 @@ Prototipe 0.1.0 mencakup M1 sampai M4. [Perbandingan visual](ROADMAP.md#prototip
 | D-006 | 2026-12-13 | Permainan inti offline, layanan toko opsional | Ketergantungan koneksi | Perjalanan tetap tersedia tanpa jaringan | [Data lokal](TDD.md#penyimpanan-dan-layanan) |
 | D-007 | 2026-12-13 | Visual semi-realistis sinematik, hangat saat tenang. Storm Run hanya acuan visual | Gaya lukisan awal | Pemilik ingin kualitas cahaya, air dan bahan serupa. Bentuk kapal dan dunia mengikuti kebutuhan Boat Wave | [Panduan seni](ART_DIRECTION.md) · [Kapal](features/boat/design.md) |
 | D-008 | 2026-12-13 | Kaca depan perahu awal bisa dilipat dan dinaikkan saat hujan | Tanpa kaca atau kaca pendek tetap | Pemilik ingin pandangan terbuka sekaligus perlindungan saat hujan | [Kaca depan](features/atmosphere/design.md#kaca-depan-perahu-awal) |
+| D-009 | 2026-12-14 | Delapan bahasa offline, pilih otomatis atau manual di perangkat | Satu bahasa tetap atau pilihan per slot | Pemain bisa beralih bahasa tanpa memulai perjalanan baru | [Bahasa](features/saves/design.md#bahasa) |
 
 ## Hal yang masih terbuka
 
@@ -87,6 +88,8 @@ Prototipe 0.1.0 mencakup M1 sampai M4. [Perbandingan visual](ROADMAP.md#prototip
 - Jurnal kapten sudah mencatat kejadian per slot. Statistik lintas slot, aurora dan gerhana tetap berupa ide tambahan.
 
 ## Change log
+
+**0.8 (2026-12-14)** · Boat Wave 0.1.1 menambahkan lokalisasi, font Asia Timur, pilihan bahasa langsung dan kompatibilitas perjalanan v1.
 
 **0.7 (2026-12-14)** — Prototipe visual offline dan kaca lipat dapat diuji. Versi game dan format slot tetap sama.
 

@@ -18,9 +18,17 @@ func _init(idx := 0, discovered := false) -> void:
 	known = discovered
 	custom_minimum_size.y = 185
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	accessibility_name = Catalog.FISH[idx][0] if known else "Siluet ikan"
+	_sync_accessibility()
+
+func _sync_accessibility() -> void:
+	if known and species >= 0 and species < Catalog.FISH.size():
+		var item: Array = Catalog.FISH[species]
+		accessibility_name = str(item[0])
+	else:
+		accessibility_name = L10n.t("hud.fish.silhouette")
 
 func _draw() -> void:
+	_sync_accessibility()
 	var paper := Color("eedfba")
 	Ink.rect(self,Rect2(Vector2.ZERO,size),paper,10)
 	for i in range(1,12):

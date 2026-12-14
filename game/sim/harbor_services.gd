@@ -236,7 +236,7 @@ func _verified(id: String, transaction_id: String) -> void:
 		_cancel()
 		return
 	if not _sync_profile_from_disk():
-		notice.emit("Perlu mencoba pemulihan lagi.")
+		notice.emit(L10n.t("app.service.restore_retry"))
 		_cancel()
 		return
 	var token := (id+"|"+transaction_id).sha256_text()
@@ -278,7 +278,7 @@ func _verified(id: String, transaction_id: String) -> void:
 					v.d.cash = prev_cash
 					v.d.parts = prev_parts
 					v.d.ad_claims.assign(prev_claims)
-					notice.emit("Hadiah belum tersimpan. Coba lagi.")
+					notice.emit(L10n.t("app.service.reward_unsaved"))
 					_cancel()
 					return
 			if id==REWARD:
@@ -293,14 +293,20 @@ func _verified(id: String, transaction_id: String) -> void:
 			profile.next_ad = maxi(int(profile.next_ad),reward_until)
 		if id in [REWARD,BOOST]:
 			_unpersisted_claims[token] = claimed_slot if claimed_slot!=0 else v.slot
-		notice.emit("Perlu mencoba pemulihan lagi.")
+		notice.emit(L10n.t("app.service.restore_retry"))
 		_cancel()
 		return
 	profile = next
 	_unpersisted_claims.clear()
 	adapter.call("acknowledge",transaction_id)
 	if claimed_slot!=0 and claimed_slot!=v.slot:
-		notice.emit("Hadiah sudah diterima di Slot %d." % claimed_slot)
+		notice.emit(L10n.t("app.service.reward_already_claimed") % claimed_slot)
 	else:
-		notice.emit({PAINT:"Cat Surya tersedia di armada",BOOST:"+4 part",REWARD:"+$25"}[id])
+		match id:
+			PAINT:
+				notice.emit(L10n.t("app.service.paint_ready") % String(Catalog.COLORS[DAWN]))
+			BOOST:
+				notice.emit(L10n.t("app.service.parts_added") % 4)
+			REWARD:
+				notice.emit(L10n.t("app.service.cash_added") % 25)
 	_cancel()

@@ -8,18 +8,82 @@ const GOLD := Color("ffc37c")
 const MINT := Color("96e0d1")
 const DUST := Color("b4c9ce")
 const RED := Color("fd8662")
-const FONT = preload("res://art/fonts/outfit.ttf")
-const SERIF = preload("res://art/fonts/fraunces.ttf")
+const FONT: Font = preload("res://art/fonts/outfit.ttf")
+const SERIF: Font = preload("res://art/fonts/fraunces.ttf")
+const WEIGHTS: Array[int] = [460, 650, 710, 915]
+const CJK_FONT_PATHS: Dictionary[String, String] = {
+	"ja": "res://art/fonts/boat-ja.ttf",
+	"zh_CN": "res://art/fonts/boat-zh_CN.ttf",
+	"ko": "res://art/fonts/boat-ko.ttf",
+}
+const CJK_DEFAULT_ORDER: Array[String] = ["ja", "zh_CN", "ko"]
 
-static var faces := {}
+static var faces: Dictionary[int, FontVariation] = {}
+static var _faces_locale: String = ""
+static var _cjk_fonts: Dictionary[String, Font] = {}
+
+static func _cjk_order(locale: String) -> Array[String]:
+	var preferred: String = ""
+	if locale == "ja" or locale.begins_with("ja_"):
+		preferred = "ja"
+	elif locale == "zh_CN" or locale.begins_with("zh"):
+		preferred = "zh_CN"
+	elif locale == "ko" or locale.begins_with("ko_"):
+		preferred = "ko"
+	var order: Array[String] = []
+	if not preferred.is_empty():
+		order.append(preferred)
+	for code: String in CJK_DEFAULT_ORDER:
+		if code != preferred:
+			order.append(code)
+	return order
+
+static func _load_cjk_font(code: String) -> Font:
+	if _cjk_fonts.has(code):
+		return _cjk_fonts[code]
+	var path: String = CJK_FONT_PATHS.get(code, "")
+	if path.is_empty():
+		return null
+	var font_res: Font = null
+	if ResourceLoader.exists(path):
+		var loaded: Resource = ResourceLoader.load(path)
+		font_res = loaded as Font
+	elif FileAccess.file_exists(path):
+		var raw := FontFile.new()
+		if raw.load_dynamic_font(path) == OK:
+			font_res = raw
+	if font_res == null or font_res == FONT or font_res == SERIF or font_res is FontVariation:
+		return null
+	_cjk_fonts[code] = font_res
+	return font_res
+
+static func _build_fallbacks(locale: String) -> Array[Font]:
+	var out: Array[Font] = []
+	for code: String in _cjk_order(locale):
+		var fb: Font = _load_cjk_font(code)
+		if fb != null and not out.has(fb):
+			out.append(fb)
+	return out
+
+static func _refresh_faces() -> void:
+	var locale: String = L10n.current
+	if _faces_locale == locale:
+		return
+	_faces_locale = locale
+	for key: int in faces:
+		var fv: FontVariation = faces[key]
+		fv.fallbacks = _build_fallbacks(locale)
 
 static func font(which := 0) -> Font:
-	if not faces.has(which):
+	_refresh_faces()
+	var idx: int = clampi(which, 0, WEIGHTS.size() - 1)
+	if not faces.has(idx):
 		var f := FontVariation.new()
-		f.base_font = SERIF if which>=2 else FONT
-		f.variation_opentype = {0x77676874:[460,650,710,915][which],0x6f70737a:96,0x534f4654:36}
-		faces[which] = f
-	return faces[which]
+		f.base_font = SERIF if idx >= 2 else FONT
+		f.variation_opentype = {0x77676874: WEIGHTS[idx], 0x6f70737a: 96, 0x534f4654: 36}
+		f.fallbacks = _build_fallbacks(_faces_locale)
+		faces[idx] = f
+	return faces[idx]
 
 static func card(c: Color,r := 10, edge := Color.TRANSPARENT, border := 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()

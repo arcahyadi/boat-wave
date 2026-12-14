@@ -26,6 +26,9 @@ LICENSE_PATHS = (
     "game/art/godot-copyright.txt",
     "game/art/fonts/outfit-OFL.txt",
     "game/art/fonts/fraunces-OFL.txt",
+    "game/art/fonts/boat-ja-OFL.txt",
+    "game/art/fonts/boat-zh_CN-OFL.txt",
+    "game/art/fonts/boat-ko-OFL.txt",
 )
 LICENSES = tuple(ROOT / rel for rel in LICENSE_PATHS)
 

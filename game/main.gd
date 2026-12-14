@@ -42,6 +42,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	boat.process_mode = Node.PROCESS_MODE_PAUSABLE
 	prefs = saves.settings()
+	L10n.apply(String(prefs.get("language","auto")))
 	get_tree().auto_accept_quit = false
 	ocean.quality = prefs.quality
 	add_child(ocean)
@@ -182,7 +183,7 @@ func begin(slot: int, from_save: bool, seed_value := 0) -> void:
 			hud.tell(saves.message)
 	else:
 		if saves.exists(slot):
-			hud.tell("Slot sudah terisi")
+			hud.tell(L10n.t("app.slot.occupied"))
 			return
 		game = Voyage.new(seed_value if seed_value!=0 else randi_range(1,2147483646),new_creative)
 		game.slot = slot
@@ -225,7 +226,7 @@ func begin(slot: int, from_save: bool, seed_value := 0) -> void:
 	ui.show_page("",false)
 	_mark_save()
 	if not from_save:
-		hud.tell("Peti pertama menunggu di depan haluan")
+		hud.tell(L10n.t("app.voyage.first_crate"))
 		save_game(false)
 
 func _active_voyage() -> Voyage:
@@ -294,7 +295,7 @@ func _prompt_save_failure(action: String) -> void:
 	if quitting:
 		return
 	save_failed_action = action
-	save_failed_reason = saves.message if saves.message!="" else "Gagal menyimpan. Periksa ruang perangkat."
+	save_failed_reason = saves.message if saves.message!="" else L10n.t("app.save.write_failed")
 	if page=="save_fail":
 		ui.refresh()
 	else:
@@ -566,7 +567,7 @@ func pressed(cmd: String) -> void:
 				else:
 					ui.back()
 			else:
-				save_failed_reason = saves.message if saves.message!="" else "Gagal menyimpan. Periksa ruang perangkat."
+				save_failed_reason = saves.message if saves.message!="" else L10n.t("app.save.write_failed")
 				ui.refresh()
 		"discard_exit":
 			var action := save_failed_action
@@ -580,12 +581,12 @@ func pressed(cmd: String) -> void:
 			ui.show_page("erase")
 		"confirm_delete":
 			if not saves.erase(ui.erase_slot):
-				hud.tell("Tidak bisa menghapus slot")
+				hud.tell(L10n.t("app.slot.delete_failed"))
 			ui.back()
 		"offer":
 			if playing and page=="shop":
 				if not harbor.offer(arg):
-					hud.tell("Penawaran belum tersedia.")
+					hud.tell(L10n.t("app.service.offer_unavailable"))
 				ui.refresh()
 		"pagefish":
 			ui.picked_fish = posmod(ui.picked_fish+n,Catalog.FISH.size())
@@ -614,6 +615,18 @@ func pressed(cmd: String) -> void:
 		"save":
 			if not save_game():
 				_prompt_save_failure("save")
+		"language":
+			if cmd=="language":
+				ui.show_page("language")
+			elif L10n.choices().has(arg):
+				prefs["language"] = arg
+				L10n.apply(arg)
+				hud.toast = ""
+				hud.toast_time = 0.
+				hud.queue_redraw()
+				if not saves.write_settings(prefs):
+					hud.tell(L10n.t("app.settings.save_failed"))
+				ui.refresh()
 		"volume","pref","station":
 			if pair[0]=="volume":
 				prefs.volume = clampf(prefs.volume+n*.1,0.,1.)
@@ -625,7 +638,7 @@ func pressed(cmd: String) -> void:
 				prefs[arg] = not prefs[arg]
 			_apply_preferences()
 			if not saves.write_settings(prefs):
-				hud.tell("Tidak bisa menyimpan pengaturan")
+				hud.tell(L10n.t("app.settings.save_failed"))
 			ui.refresh()
 		"camera":
 			if page!="":
@@ -647,7 +660,7 @@ func pressed(cmd: String) -> void:
 			take_photo()
 		"pilot":
 			if v.rank("pilot")==0:
-				hud.tell("Pasang autopilot di Bengkel")
+				hud.tell(L10n.t("app.controls.autopilot_missing"))
 				return
 			v.pilot = not v.pilot
 			v.course = boat.forward().angle()
@@ -675,7 +688,7 @@ func pressed(cmd: String) -> void:
 		"collect":
 			partner = world.nearest
 			if partner.is_empty():
-				hud.tell("Dekati objek untuk berinteraksi")
+				hud.tell(L10n.t("app.controls.move_closer"))
 			elif partner.kind in OceanChart.SUPPLIES:
 				if v.salvage(partner):
 					world.remove(partner.id)
@@ -690,7 +703,7 @@ func pressed(cmd: String) -> void:
 			ui.refresh()
 		"assist","rescue":
 			if v.guard>0.:
-				hud.tell("Pemulihan baru selesai. Tunggu %d dtk." % ceili(v.guard))
+				hud.tell(L10n.t("app.controls.recovery_cooldown") % ceili(v.guard))
 				return
 			v.recover(boat)
 			ui.show_page("")
@@ -701,7 +714,7 @@ func pressed(cmd: String) -> void:
 				"wave","cross_wave":
 					var dir := -boat.forward()
 					v.field.trigger_rogue(pos,dir if cmd=="wave" else dir.rotated(PI*.5))
-					hud.tell("Ombak raksasa mendekat")
+					hud.tell(L10n.t("app.sandbox.rogue_wave"))
 				"time":
 					v.sky.force_day(float(arg))
 				"weather":
@@ -760,6 +773,6 @@ func take_photo() -> void:
 				bonus = true
 				break
 		if save_game(false):
-			hud.tell("Foto paus tersimpan   ·   +$25" if bonus else "Foto tersimpan di Buku pelaut")
+			hud.tell((L10n.t("app.photo.whale_saved") % 25) if bonus else L10n.t("app.photo.saved"))
 	else:
-		hud.tell("Gagal menyimpan foto")
+		hud.tell(L10n.t("app.photo.save_failed"))

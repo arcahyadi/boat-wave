@@ -6,6 +6,12 @@ SlotStore menulis JSON sementara, memeriksa isi dan menyimpan versi sebelumnya d
 
 Saat autosave gagal, game menunda percobaan berikutnya secara bertahap. Saat simpan manual gagal, pemain dapat mencoba lagi atau membatalkan dan kembali ke permainan. Pilihan membuang progres hanya muncul setelah pemain meminta kembali ke judul atau keluar dari aplikasi.
 
+## Bahasa perangkat
+
+Saat game dimulai, [L10n](../../../game/i18n/l10n.gd) mendaftarkan terjemahan ke TranslationServer dan menerapkan pilihan dari `preferences.json`. Kunci `language` menyimpan `auto` atau salah satu kode bahasa yang didukung. Jika kunci belum ada, game memakai `auto`. [Ink](../../../game/ui/ink.gd) memuat font tambahan sesuai bahasa yang aktif.
+
+[Voyage](../../../game/sim/voyage.gd) menyimpan pengenal kejadian dan parameter dalam entri jurnal baru. Saat pemain membuka jurnal, game membentuk teks dalam bahasa aktif. Entri teks lama tetap dapat dibaca. Nomor versi slot tetap 1.
+
 ## Kode dan data
 
 - [`game/main.gd`](../../../game/main.gd)

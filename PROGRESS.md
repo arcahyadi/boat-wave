@@ -121,3 +121,17 @@ Buka [panduan proyek](AGENTS.md) dan [roadmap](docs/ROADMAP.md) sebelum melanjut
 
 - [GitHub Releases](https://github.com/arcahyadi/boat-wave/releases/tag/v0.1.0) menjadi tempat unduh APK debug, paket Windows dan Linux, aplikasi macOS tanpa tanda tangan, sumber Xcode iOS, galeri visual dan laporan benchmark. Akses mengikuti izin repo privat.
 - Pemeriksaan lokal mencakup CRC tujuh arsip, SHA-256 kelima paket ekspor dan tanda tangan APK v2 serta v3. APK memuat pustaka ARM64 dan x86-64. Pengujian HP fisik, kompilasi serta penandatanganan Apple masih tersisa.
+
+## 14 Desember 2026 · Lokalisasi 0.1.1
+
+- Pemilik menguji v0.1.0 di POCO F5 dan menilai hasilnya sesuai harapan. Umpan balik ini tidak menyertakan pengukuran waktu frame atau suhu.
+- Instalasi Anti Slop versi 4.1.1 hanya di proyek. Koordinator mencocokkan 27 berkas skill dengan sumber. Gunakan panduan antislop dan antislop-copywriting selama menulis teks.
+- Agy Neon Extra High membagi perubahan menurut kepemilikan berkas. Sistem bahasa memakai TranslationServer, pengaturan perangkat dan katalog berdasarkan kunci. Dua bahasa sumber memuat 437 entri masing-masing. Pemeriksaan awal 965 tombol lulus di Godot 4.8. Enam uji pembuat subset font lulus setelah perbaikan font TrueType.
+- Tersisa pemeriksaan seluruh bahasa, font, slot lama, paket dan penerbitan prarilis privat.
+
+## 14 Desember 2026 · Prarilis v0.1.1
+
+- Agy Neon Extra High memakai skill lokal Godot, save-systems, antislop dan antislop-copywriting. Koordinator memeriksa catatan skill, hasil review independen, perubahan kode, katalog dan render. Delapan bahasa masing-masing memuat 437 kunci dengan parameter format yang sama. Tiga subset font lulus pemeriksaan. Ikon pada meter menggantikan label tetap. Hasil pancing dan entri jurnal baru mengikuti bahasa aktif.
+- Godot 4.8 stable 6b1d9928d, Windows x64, Vulkan Mobile. Suite lengkap dengan Graphics dan Long lulus. Uji bahasa lulus 2.051 pemeriksaan awal dan 20 setelah buka ulang. Kontrol negatif mendeteksi kegagalan yang disengaja. Probe terpisah lulus 65 pemeriksaan hasil pancing dan jurnal. Uji tambahan pada 30 halaman, tujuh ukuran layar dan delapan bahasa lulus 11.592 pemeriksaan tombol.
+- Di emulator Android 15 x86-64, daftar satu kolom menyulitkan akses opsi terakhir. Agy mengubahnya menjadi dua kolom. Pada APK final, instalasi di atas v0.1.0 tanpa Wi-Fi atau data seluler mempertahankan berkas slot 2 v1 tanpa perubahan. Bahasa Korea bisa dipilih lewat sentuhan di 960×540 dan bertahan sesudah proses ditutup. Slot lama terbuka dengan saldo $212 dan tiga part. Kedua APK menggunakan sertifikat yang sama.
+- Pemeriksaan ekspor memverifikasi CRC dan SHA-256 lima paket, katalog serta font di APK, dan pengujian bahasa setiap PCK di editor Windows. Pengemasan Windows lulus 11 uji dengan satu kasus symlink dilewati. Tujuh uji subset font lulus. Build Android masih debug. Uji HP fisik untuk pembaruan ini, validasi penutur asli, pengujian langsung macOS dan iOS serta penandatanganan Apple masih tersisa.

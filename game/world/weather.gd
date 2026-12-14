@@ -1,7 +1,34 @@
 class_name MarineWeather
 extends RefCounted
 
-const LABELS := ["Cerah","Berawan","Gerimis","Hujan","Berkabut","Badai","Badai ekstrem","Laut hening"]
+const _LABEL_KEYS: Array[String] = [
+	"sim.weather.0","sim.weather.1","sim.weather.2","sim.weather.3",
+	"sim.weather.4","sim.weather.5","sim.weather.6","sim.weather.7"
+]
+const _MESSAGE_KEYS: Array[String] = [
+	"sim.signal.0","sim.signal.1","sim.signal.2","sim.signal.3","sim.signal.4"
+]
+static var _labels_cache: Dictionary = {}
+static var _messages_cache: Dictionary = {}
+
+static var LABELS: Array[String]:
+	get:
+		return _cached_strings(_labels_cache,_LABEL_KEYS)
+
+static var MESSAGES: Array[String]:
+	get:
+		return _cached_strings(_messages_cache,_MESSAGE_KEYS)
+
+static func _cached_strings(cache: Dictionary, keys: Array[String]) -> Array[String]:
+	var loc: String = L10n.current
+	if not cache.has(loc):
+		var built: Array[String] = []
+		for key: String in keys:
+			built.append(L10n.t(key))
+		built.make_read_only()
+		cache[loc] = built
+	var result: Array[String] = cache[loc]
+	return result
 # sea amplitude, storm tint, fog, cloud cover
 const CLIMATES := [Vector4(.64,.0,0.,.39),Vector4(.87,.18,.04,.67),
 	Vector4(.95,.38,.16,.73),Vector4(1.15,.61,.23,.86),
@@ -27,23 +54,17 @@ var night := false
 var pressure := 0.0
 var calm := false
 const INTERVAL := 155.
-const MESSAGES := [
-	"…lampu itu sudah lama padam…",
-	"…ada kapal lain di belakangmu…",
-	"…kami masih menunggu di dermaga…",
-	"…apa kau juga mendengar lonceng itu?",
-	"…laut mendadak sunyi…"
-]
-
 func broadcast(station: int) -> String:
 	if station==0:
 		return ""
 	if event=="signal" or station==6:
 		if fmod(time,34.)<7.5 or event=="signal":
-			return MESSAGES[floori(time/34.)%MESSAGES.size()]
+			var msgs: Array[String] = MarineWeather.MESSAGES
+			return msgs[floori(time/34.)%msgs.size()]
 	elif station==5 and override_state<0:
 		var seconds := ceili(INTERVAL-fmod(time,INTERVAL))
-		return "Prakiraan   ·   %s   %d:%02d"%[LABELS[upcoming],seconds/60,seconds%60]
+		var weather_labels: Array[String] = MarineWeather.LABELS
+		return Catalog.safe_format(L10n.t("sim.weather.forecast"),[weather_labels[upcoming],seconds/60,seconds%60])
 	return ""
 
 func _roll(chart: OceanChart, period: int) -> int:

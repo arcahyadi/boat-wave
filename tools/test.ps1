@@ -55,11 +55,14 @@ try {
     Invoke-BoatCheck 'negative' ($common + @('res://tests/test_voyage.gd','--','--negative')) 'FAIL negative control' 1
     Invoke-BoatCheck 'sound' @('--headless','--script','res://tests/test_sound.gd','--','--check-audio') 'true position'
     $glassKey = 'slot_' + [DateTime]::UtcNow.Ticks
+    $langKey = 'lang_' + [DateTime]::UtcNow.Ticks
     foreach ($mode in @('fresh','reload')) {
         Invoke-BoatCheck $mode ($common + @('res://tests/test_game.gd','--',$mode)) 'Playthrough: .* 0 failures'
         Invoke-BoatCheck "glass-$mode" ($common + @('res://tests/test_windshield.gd','--',$mode,$glassKey)) 'Windshield: [1-9]\d* checks, 0 failures'
+        Invoke-BoatCheck "lang-$mode" ($common + @('res://tests/test_languages.gd','--',$mode,$langKey)) '(?m)^Languages: [1-9]\d* checks, 0 failures\b'
     }
     Invoke-BoatCheck 'glass-negative' ($common + @('res://tests/test_windshield.gd','--','negative')) 'Windshield: [1-9]\d* checks, 1 failures' 1
+    Invoke-BoatCheck 'lang-negative' ($common + @('res://tests/test_languages.gd','--','negative')) '(?m)^Languages: [1-9]\d* checks, 1 failures\b' 1
     $crossing = $common + 'res://tests/test_crossing.gd'
     if ($Long) { $crossing += @('--','--long') }
     Invoke-BoatCheck 'crossing' $crossing 'Crossing failures: 0'

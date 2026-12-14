@@ -6,6 +6,8 @@ signal updated
 signal wrecked
 signal snapshot_needed
 
+const _LOG_PREFIX := "@bw1:"
+
 var d := {}
 var chart: OceanChart
 var sky := MarineWeather.new()
@@ -18,7 +20,25 @@ var fish_time := 0.
 var fish_total := 0.
 var catch_id := -1
 var target := .5
-var reward := ""
+var _reward_override: String = ""
+var _reward_dynamic: bool = false
+var _reward_weight: float = 0.0
+var _reward_price: int = 0
+var _reward_first: bool = false
+var _reward_part: bool = false
+var reward: String:
+	get:
+		if not _reward_dynamic:
+			return _reward_override
+		var text: String = Catalog.safe_format(L10n.t("sim.fish.reward"),[_reward_weight,_reward_price])
+		if _reward_first:
+			text = Catalog.safe_format(L10n.t("sim.fish.reward_new"),[text])
+		if _reward_part:
+			text = Catalog.safe_format(L10n.t("sim.fish.reward_part"),[text])
+		return text
+	set(value):
+		_reward_dynamic = false
+		_reward_override = value
 var guard := .0
 var fatigue := .0
 var distance_credit := .0
@@ -39,7 +59,7 @@ func _init(seed_value := 1, creative := false) -> void:
 		"hours":0.,"start":16.4,"override":-1,"weather":[.64,0.,0.,.39],
 		"event":"","event_id":-1,"rogue":[0.,1.,0.,-1.],"day":1,"engine":true,"lamps":false,
 		"wipers":false,"glass":false,"guard":0.,"version":1,"photos":0,"supply":0.,"ad_claims":[]}
-	note("Berangkat dari Laut Tropis.")
+	_log("sim.log.depart",[0])
 
 func level() -> int:
 	return 1+floori(sqrt(d.xp/60.))
@@ -53,10 +73,100 @@ func capacity() -> int:
 func max_fuel() -> int:
 	return 100+rank("tank")*45+int(d.tier)*14
 
-func note(line: String) -> void:
-	d.log.push_front("H%d   %s    %s" % [sky.day,sky.clock_text(),line])
-	if d.log.size()>40:
+func _push_log(entry: String) -> void:
+	d.log.push_front(entry)
+	while d.log.size()>40:
 		d.log.pop_back()
+
+func _log(key: String, args: Array = []) -> void:
+	_push_log(_LOG_PREFIX + JSON.stringify([sky.day,sky.clock_text(),key,args]))
+
+func note(line: String) -> void:
+	_push_log(Catalog.safe_format(L10n.t("sim.log.stamp"),[sky.day,sky.clock_text(),line]))
+
+static func _is_int_in_range(val: Variant, lo: int, hi: int) -> bool:
+	if val is int:
+		var n: int = val
+		return n >= lo and n <= hi
+	if val is float:
+		var f: float = val
+		return is_finite(f) and f == floorf(f) and f >= float(lo) and f <= float(hi)
+	return false
+
+static func journal_text(entry: String) -> String:
+	if not entry.begins_with(_LOG_PREFIX):
+		return entry
+	var parser := JSON.new()
+	if parser.parse(entry.substr(_LOG_PREFIX.length())) != OK:
+		return L10n.t("sim.log.corrupt")
+	var payload: Variant = parser.data
+	if not (payload is Array):
+		return L10n.t("sim.log.corrupt")
+	var items: Array = payload
+	if items.size() != 4 or not _is_int_in_range(items[0],1,1000000):
+		return L10n.t("sim.log.corrupt")
+	if not (items[1] is String) or not (items[2] is String) or not (items[3] is Array):
+		return L10n.t("sim.log.corrupt")
+	var day: int = int(items[0])
+	var clock: String = items[1]
+	var key: String = items[2]
+	var args: Array = items[3]
+	if clock.is_empty() or clock.length() > 16 or clock.contains("\n") or clock.contains("\r"):
+		return L10n.t("sim.log.corrupt")
+	var body: String = _render_log_body(key,args)
+	if body.is_empty():
+		return L10n.t("sim.log.corrupt")
+	return Catalog.safe_format(L10n.t("sim.log.stamp"),[day,clock,body])
+
+static func _render_log_body(key: String, args: Array) -> String:
+	match key:
+		"sim.log.depart","sim.log.biome":
+			var biomes: Array[String] = OceanChart.BIOMES
+			if args.size() != 1 or not _is_int_in_range(args[0],0,biomes.size()-1):
+				return ""
+			return Catalog.safe_format(L10n.t(key),[biomes[int(args[0])]])
+		"sim.log.level_up":
+			if args.size() != 1 or not _is_int_in_range(args[0],1,1000000):
+				return ""
+			return Catalog.safe_format(L10n.t(key),[int(args[0])])
+		"sim.log.badge":
+			var badges: Dictionary[String, String] = Catalog.BADGES
+			if args.size() != 1 or not (args[0] is String):
+				return ""
+			var badge_id: String = args[0]
+			if not badges.has(badge_id):
+				return ""
+			return Catalog.safe_format(L10n.t(key),[badges[badge_id]])
+		"sim.log.upgrade":
+			var upgrades: Dictionary = Catalog.UPGRADES
+			if args.size() != 2 or not (args[0] is String) or not _is_int_in_range(args[1],1,100):
+				return ""
+			var up_key: String = args[0]
+			if not upgrades.has(up_key):
+				return ""
+			var info: Array = upgrades[up_key]
+			return Catalog.safe_format(L10n.t(key),[str(info[0]),int(args[1])])
+		"sim.log.new_species":
+			var fish_list: Array = Catalog.FISH
+			if args.size() != 1 or not _is_int_in_range(args[0],0,fish_list.size()-1):
+				return ""
+			var fish_info: Array = fish_list[int(args[0])]
+			return Catalog.safe_format(L10n.t(key),[str(fish_info[0])])
+		"sim.log.salvage_island","sim.log.salvage_part","sim.log.salvage_drum","sim.log.salvage_crate","sim.log.recover_creative":
+			if not args.is_empty():
+				return ""
+			return L10n.t(key)
+		"sim.log.mission":
+			var jobs: Array[String] = Catalog.JOBS
+			if args.size() != 1 or not _is_int_in_range(args[0],0,jobs.size()-1):
+				return ""
+			return Catalog.safe_format(L10n.t(key),[jobs[int(args[0])]])
+		"sim.log.recover":
+			if args.size() != 2 or not _is_int_in_range(args[0],0,1000000000) or not _is_int_in_range(args[1],0,1000000):
+				return ""
+			return Catalog.safe_format(L10n.t(key),[Catalog.usd(int(args[0])),int(args[1])])
+		_:
+			return ""
 
 func gain(cents: int, xp: int) -> void:
 	var previous := level()
@@ -64,16 +174,22 @@ func gain(cents: int, xp: int) -> void:
 	d.xp += xp
 	if level()>previous:
 		d.parts += 1
-		note("Level %d. Hadiah satu part." % level())
-		notice.emit("Level %d   ·   +1 part" % level())
+		var lvl: int = level()
+		_log("sim.log.level_up",[lvl])
+		notice.emit(Catalog.safe_format(L10n.t("sim.notice.level_up"),[lvl]))
 
 func award(id: String) -> void:
 	if d.awards.has(id):
 		return
 	d.awards[id] = true
 	gain(6000,35)
-	note(Catalog.BADGES[id]+"   +$60")
-	notice.emit(Catalog.BADGES[id]+"   ·   +$60")
+	var badges: Dictionary[String, String] = Catalog.BADGES
+	var badge_name: String = badges[id] if badges.has(id) else id
+	if badges.has(id):
+		_log("sim.log.badge",[id])
+	else:
+		note(Catalog.safe_format(L10n.t("sim.log.badge"),[badge_name]))
+	notice.emit(Catalog.safe_format(L10n.t("sim.notice.badge"),[badge_name]))
 
 func fit(boat: Skiff) -> void:
 	if boat.model_id!=d.tier or boat.skin_id!=d.skin:
@@ -86,7 +202,7 @@ func fit(boat: Skiff) -> void:
 func _bill(cost: int) -> bool:
 	if not d.creative:
 		if d.cash<cost*100:
-			notice.emit("Saldo belum cukup")
+			notice.emit(L10n.t("sim.notice.no_cash"))
 			return false
 		d.cash -= cost*100
 	return true
@@ -100,14 +216,14 @@ func upgrade(key: String, by_parts: bool) -> bool:
 		return false
 	if by_parts and not d.creative:
 		if d.parts<n+1:
-			notice.emit("Perlu %d part" % (n+1))
+			notice.emit(Catalog.safe_format(L10n.t("sim.notice.need_parts"),[n+1]))
 			return false
 		d.parts -= n+1
 	elif not _bill(int(info[2])*n):
 		return false
 	d.gear[key] = n
-	note("%s tingkat %d terpasang" % [info[0],n])
-	notice.emit(d.log[0])
+	_log("sim.log.upgrade",[key,n])
+	notice.emit(journal_text(str(d.log[0])))
 	updated.emit()
 	return true
 
@@ -132,21 +248,21 @@ func fish_action(speed: float) -> void:
 		return
 	if fishing=="wait":
 		fishing = ""
-		notice.emit("Kail ditarik kembali")
+		notice.emit(L10n.t("sim.notice.line_reeled"))
 		return
 	if fishing=="bite":
 		var cursor := needle()
 		if absf(cursor-target)>window():
 			fishing = ""
-			notice.emit("Ikan lolos. Coba lagi.")
+			notice.emit(L10n.t("sim.notice.fish_missed"))
 			return
 		_land()
 		return
 	if speed>2.5:
-		notice.emit("Kurangi laju hingga di bawah 5 knot")
+		notice.emit(L10n.t("sim.notice.slow_down_fish"))
 		return
 	if d["catch"].size()>=capacity():
-		notice.emit("Palka penuh. Jual atau makan ikan.")
+		notice.emit(L10n.t("sim.notice.hold_full"))
 		return
 	d.rolls += 1
 	pilot = false
@@ -171,16 +287,20 @@ func _land() -> void:
 	d.records[id] = {"kg":maxf(weight,d.records.get(id,{}).get("kg",0.)),"n":int(d.records.get(id,{}).get("n",0))+1}
 	d["catch"].append(catch_id)
 	d.fish += 1
-	reward = "%.2f kg   ·   $%d" % [weight,info[3]]
+	var bonus_part: bool = chart.draw(d.rolls,0,26)<.13
+	_reward_weight = weight
+	_reward_price = int(info[3])
+	_reward_first = first
+	_reward_part = bonus_part
+	_reward_dynamic = true
+	_reward_override = ""
 	if first:
-		reward += "   ·   Baru!"
-		note("Spesies baru  /  "+info[0])
-	if chart.draw(d.rolls,0,26)<.13:
+		_log("sim.log.new_species",[catch_id])
+	if bonus_part:
 		d.parts += 1
-		reward += "   +1 part"
 	gain(1200 if first else 0,12+int(info[1])*6)
 	award("first")
-	if info[1]>=4:
+	if int(info[1])>=4:
 		award("legend")
 	fishing = "result"
 	fish_time = 4.
@@ -197,14 +317,14 @@ func fish_step(dt: float) -> void:
 			fish_total = fish_time
 		else:
 			if fishing=="bite":
-				notice.emit("Ikan lolos")
+				notice.emit(L10n.t("sim.notice.fish_escaped"))
 			fishing = ""
 
 func inventory(action: String) -> void:
 	match action:
 		"eat":
 			if d.food>=100. or (d["catch"].is_empty() and d.rations<1):
-				notice.emit("Sudah kenyang atau persediaan habis")
+				notice.emit(L10n.t("sim.notice.no_food"))
 				return
 			if d["catch"].is_empty():
 				d.rations -= 1
@@ -218,13 +338,13 @@ func inventory(action: String) -> void:
 			d.energy = minf(d.energy+15.,100.)
 		"drink":
 			if d.drink>=100. or d.bottles<1:
-				notice.emit("Tidak perlu minum atau botol kosong")
+				notice.emit(L10n.t("sim.notice.no_water"))
 				return
 			d.bottles -= 1
 			d.drink = minf(100.,d.drink+54.)
 		"repair":
 			if d.kits<1 or (d.hull>=100. and d.motor>=100.):
-				notice.emit("Tidak ada kit atau kapal sudah prima")
+				notice.emit(L10n.t("sim.notice.no_repair"))
 				return
 			d.kits -= 1
 			d.hull = minf(100.,d.hull+53.)
@@ -236,14 +356,14 @@ func inventory(action: String) -> void:
 				d.energy = maxf(d.energy-8.,0.)
 		"sell","trade":
 			if d["catch"].is_empty():
-				notice.emit("Palka kosong")
+				notice.emit(L10n.t("sim.notice.hold_empty"))
 				return
 			var total := 0
 			for id: int in d["catch"]:
 				total += int(Catalog.FISH[id][3])*(125 if action=="trade" else 100)
 			gain(total,d["catch"].size()*4)
 			d["catch"].clear()
-			notice.emit("Penjualan ikan   +"+Catalog.usd(total))
+			notice.emit(Catalog.safe_format(L10n.t("sim.notice.fish_sold"),[Catalog.usd(total)]))
 		"fuel":
 			if d.fuel<max_fuel() and _bill(32):
 				d.fuel = minf(d.fuel+50.,max_fuel())
@@ -267,30 +387,30 @@ func salvage(entry: Dictionary) -> bool:
 	if d.used.has(id) or (kind not in OceanChart.SUPPLIES and kind!="island"):
 		return false
 	d.used[id] = true
-	var label := ""
+	var log_key := ""
 	match kind:
 		"island":
 			d.parts += 4
 			d.kits += 1
 			d.bottles += 2
-			label = "Pulau   +4 part, kit & air"
+			log_key = "sim.log.salvage_island"
 			award("island")
 		"part":
 			d.parts += 1
-			label = "Suku cadang   +1 part"
+			log_key = "sim.log.salvage_part"
 		"drum":
 			d.fuel = minf(d.fuel+62.,max_fuel())
-			label = "Bahan bakar diisi"
+			log_key = "sim.log.salvage_drum"
 		"crate","wreck":
 			d.parts += 1
 			d.crates += 1
 			d.bottles += 1
 			d.rations += 1
 			gain(2700,10)
-			label = "+$27   ·   +1 part, ransum & air"
+			log_key = "sim.log.salvage_crate"
 	gain(0,15)
-	note(label)
-	notice.emit(label)
+	_log(log_key)
+	notice.emit(L10n.t(log_key))
 	snapshot_needed.emit()
 	return true
 
@@ -305,18 +425,18 @@ func job_goal() -> int:
 func mission() -> void:
 	if d.job>=0:
 		if job_progress()<job_goal():
-			notice.emit("Misi masih berjalan")
+			notice.emit(L10n.t("sim.notice.mission_active"))
 			return
 		gain(12500,90)
 		d.parts += 2
 		d.last_job = d.job
 		d.job = -1
-		notice.emit("Misi selesai   +$125  ·  +2 part")
+		notice.emit(L10n.t("sim.notice.mission_done"))
 	else:
 		d.job = (int(d.last_job)+1)%3
 		d.job_base = 0.
 		d.job_base = job_progress()
-		note("Misi   "+Catalog.JOBS[d.job])
+		_log("sim.log.mission",[int(d.job)])
 	updated.emit()
 
 func hit(amount: float) -> void:
@@ -327,7 +447,7 @@ func hit(amount: float) -> void:
 	d.motor = maxf(.0,d.motor-harm*.54)
 	d.water = minf(100.,d.water+harm*.64)
 	if harm>3.:
-		notice.emit("Benturan   −%d%% lambung" % ceili(harm))
+		notice.emit(Catalog.safe_format(L10n.t("sim.notice.impact"),[ceili(harm)]))
 
 func recover(boat: Skiff) -> void:
 	if guard>0.:
@@ -354,8 +474,13 @@ func recover(boat: Skiff) -> void:
 	p.y = field.height(Vector2(p.x,p.z))+.28
 	var f := boat.forward()
 	boat.place(Transform3D(Basis(Vector3.UP,atan2(-f.x,-f.y)),p))
-	var txt := "Kapal dipulihkan" if d.creative else "Kembali mengapung   −%s  ·  −%d part" % [Catalog.usd(cost),lost]
-	note(txt)
+	var txt: String
+	if d.creative:
+		_log("sim.log.recover_creative")
+		txt = L10n.t("sim.log.recover_creative")
+	else:
+		_log("sim.log.recover",[cost,lost])
+		txt = Catalog.safe_format(L10n.t("sim.log.recover"),[Catalog.usd(cost),lost])
 	notice.emit(txt)
 	wrecked.emit()
 
@@ -374,9 +499,9 @@ func step(dt: float, boat: Skiff) -> void:
 	if not d.known.has(str(sky.region)):
 		d.known[str(sky.region)] = true
 		if d.known.size()>1:
-			note("Ditemukan   "+OceanChart.BIOMES[sky.region])
+			_log("sim.log.biome",[sky.region])
 			gain(9200,65)
-			notice.emit(d.log[0])
+			notice.emit(journal_text(str(d.log[0])))
 	var previous := floori(d.metres/100.)
 	d.metres += boat.speed*dt
 	if floori(d.metres/100.)>previous:

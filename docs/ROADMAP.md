@@ -1,6 +1,6 @@
 # Boat Wave — Roadmap pengembangan
 
-**2026-12-14 · Prototipe 0.1.0.** M1 sampai M4 bisa diuji dalam game. M5 memprioritaskan verifikasi versi offline pada perangkat. Lihat [arsitektur](ARCHITECTURE.md) dan [catatan uji](../PROGRESS.md). [GDD](GDD.md) · [TDD](TDD.md) · [Panduan seni](ART_DIRECTION.md)
+**2026-12-14 · Prototipe 0.1.1.** M1 sampai M4 bisa diuji dalam game. M5 memprioritaskan verifikasi versi offline pada perangkat. Lihat [arsitektur](ARCHITECTURE.md) dan [catatan uji](../PROGRESS.md). [GDD](GDD.md) · [TDD](TDD.md) · [Panduan seni](ART_DIRECTION.md)
 
 | Tahap | Hasil yang bisa dimainkan | Pertanyaan utama |
 |---|---|---|
@@ -9,6 +9,10 @@
 | M3 | Satu perjalanan lengkap yang dapat dilanjutkan | Apakah pemain bisa bertahan, berkembang dan kembali tanpa jaringan? |
 | M4 | Dunia, koleksi dan armada yang lebih beragam | Apakah eksplorasi tetap menarik tanpa misi wajib? |
 | M5 | Kandidat rilis di lima platform | Apakah layanan opsional bisa gagal tanpa merusak perjalanan? |
+
+## Delapan bahasa offline
+
+Pada v0.1.1, buka **Pengaturan → Bahasa** di judul atau saat jeda. [Uji bahasa](features/saves/testing.md) mencakup pergantian bahasa tanpa memuat ulang perjalanan dan penyimpanan preferensi setelah proses baru. [Progres](../PROGRESS.md) memisahkan hasil editor, pemeriksaan arsip dan pengujian APK. Tabel performa di bawah berasal dari v0.1.0.
 
 ## Prototipe visual
 

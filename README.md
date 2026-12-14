@@ -2,16 +2,24 @@
 
 Game pelayaran 3D untuk satu pemain. Jelajahi laut tanpa batas, baca arah ombak, kumpulkan part dan tangkap ikan. Seluruh permainan inti berjalan offline.
 
-**[Unduh APK Android v0.1.0](https://github.com/arcahyadi/boat-wave/releases/download/v0.1.0/BoatWave-0.1.0-android-debug.apk)** · [Semua paket, galeri dan hasil benchmark](https://github.com/arcahyadi/boat-wave/releases/tag/v0.1.0)
+**[Unduh APK Android v0.1.1](https://github.com/arcahyadi/boat-wave/releases/download/v0.1.1/BoatWave-0.1.1-android-debug.apk)** · [Paket semua platform](https://github.com/arcahyadi/boat-wave/releases/tag/v0.1.1) · [Galeri dan benchmark v0.1.0](https://github.com/arcahyadi/boat-wave/releases/tag/v0.1.0)
 
-Masuk ke GitHub dengan akun yang memiliki akses ke repo ini. Di Android, unduh dan buka APK debug, lalu pilih **Instal**. Paket mendukung ARM64 dan x86-64. Untuk mencoba pelayaran tanpa kebutuhan Survival, pilih **New → Creative** dan gunakan slot kosong. Paket iOS berupa proyek Xcode yang memerlukan Mac dan penandatanganan.
+Masuk ke GitHub dengan akun yang memiliki akses ke repo ini. Di Android, unduh dan buka APK debug, lalu pilih **Instal**. Paket mendukung ARM64 dan x86-64. Untuk mencoba pelayaran tanpa kebutuhan Survival, pilih **Pelayaran baru → Creative** dan gunakan slot kosong. Paket iOS berupa proyek Xcode yang memerlukan Mac dan penandatanganan.
 
 ![Judul Boat Wave dengan kapal motor saat matahari terbenam](docs/media/title.png)
+
+## Ganti bahasa
+
+Ketuk ikon roda gigi lalu pilih **Pengaturan → Bahasa**. Jika tampilan awal berbahasa Inggris, pilih **Settings → Language**. Pemain bisa mengikuti bahasa perangkat atau memilih Bahasa Indonesia, English, Bahasa Melayu, Português (Brasil), Español, 日本語, 简体中文, atau 한국어. Bahasa berubah langsung, termasuk saat perjalanan dijeda.
+
+Pilihan ini berlaku untuk semua slot pada perangkat yang sama. Pemain v0.1.0 bisa memasang pembaruan tanpa menghapus aplikasi lalu memilih **Lanjutkan**. Entri jurnal lama tetap ditampilkan dalam bahasa saat dicatat.
+
+![Pemilih bahasa di Android](docs/media/language-android.png)
 
 ## Mainkan dari sumber
 
 1. Gunakan editor Godot **4.8 stable** standar. Buka `game/project.godot` dan tunggu impor awal selesai.
-2. Tekan F5. Pilih **New → Survival** atau **New → Creative** lalu pilih slot kosong.
+2. Tekan F5. Pilih **Pelayaran baru → Survival** atau **Pelayaran baru → Creative** lalu pilih slot kosong.
 3. Majukan kapal ke peti berbendera di depan haluan. Tekan **E** saat tanda ambil muncul. Di mobile, peti dan part otomatis diambil bila kapal melintas dalam radius 5 m. Pilihan ini bisa diubah lewat **Pengaturan → Ambil otomatis**. Buka **Bengkel kapal** untuk memakai part.
 4. Untuk memancing, perlambat hingga di bawah 5 knot. Tekan **F** untuk melempar umpan, lalu **F** lagi saat jarum menyentuh bidang emas. Buka **Buku pelaut** untuk melihat koleksi.
 
@@ -65,7 +73,13 @@ Hasil ekspor lokal ada di `builds/`. Biarkan PCK berdampingan dengan executable 
 
 Setelah kelima ekspor selesai, [skrip pengemasan](tools/package_builds.py) menyiapkan lima paket di `builds/packages/` beserta `SHA256SUMS.txt`. Jalankan `python -m unittest discover -s tools -p test_package_builds.py` untuk memeriksa pengemasan dengan data uji sementara.
 
-## Status prototipe 0.1.0
+## Pemeriksaan bahasa
+
+Setiap [katalog bahasa](game/i18n) menyimpan teks berdasarkan kunci yang sama. Pertahankan urutan parameter seperti `%d` atau `%s` saat menerjemahkan. Jika ada karakter baru dalam terjemahan Jepang, Mandarin Sederhana atau Korea, gunakan [pembuat subset font](tools/subset_languages.py) dengan Python dan fontTools. Jalankan `python tools/subset_languages.py --download` untuk menyiapkan sumber font di mesin baru, kemudian `python tools/subset_languages.py --check` untuk mengecek cakupan. Pemain tidak perlu mengunduh font.
+
+Uji bahasa ada di [rangkaian uji](tools/test.ps1). Setelah pengemasan, jalankan `python tools/check_export_data.py` untuk memeriksa lima paket.
+
+## Status prototipe 0.1.1
 
 Toko dan iklan opsional disiapkan melalui adapter yang diuji dengan penyedia simulasi. Tanpa penyedia, penawaran disembunyikan. Seluruh kapal, warna dan upgrade dapat diperoleh lewat permainan. Harga, bonus, konsumsi dan peluang masih dalam pengujian.
 

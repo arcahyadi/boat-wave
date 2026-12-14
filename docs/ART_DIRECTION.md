@@ -86,6 +86,8 @@ Saat radio dimatikan, pertahankan lapisan suara berikut.
 
 ## Asal aset prototipe
 
+- [Pembuatan subset font](../tools/subset_languages.py) memakai [Noto Sans JP](https://github.com/google/fonts/tree/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/notosansjp), [Noto Sans SC](https://github.com/google/fonts/tree/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/notosanssc) dan [Noto Sans KR](https://github.com/google/fonts/tree/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/notosanskr) dari Google Fonts. Lisensi SIL Open Font License ikut dikemas untuk [Jepang](../game/art/fonts/boat-ja-OFL.txt), [Mandarin Sederhana](../game/art/fonts/boat-zh_CN-OFL.txt) dan [Korea](../game/art/fonts/boat-ko-OFL.txt). Ketiga subset tersedia tanpa jaringan.
+
 - [Data cuaca](../tools/bake_weather.py) menghasilkan kemiringan riak, kepadatan awan dan pola buih. [Panel instrumen](../tools/bake_dials.py) mencetak skala dan label dengan font Outfit. Keduanya memakai data orisinal dan dapat dibuat ulang menggunakan Python, NumPy dan Pillow.
 
 - [Forge](../game/art/forge.gd), [Shipyard](../game/boat/shipyard.gd) dan [MarineProps](../game/world/props.gd) menyusun mesh orisinal secara prosedural. Panel kemudi, joran dan ikon dibuat untuk proyek ini. [Ilustrasi ikan](../game/ui/fish_print.gd) digambar oleh Control. Splash berasal dari [logo judul](../game/ui/title_art.gd) melalui [render_splash.gd](../tools/render_splash.gd).

@@ -5,7 +5,7 @@ const VERSION := 1
 const SLOTS := 3
 const RECEIPTS := "harbor-receipts.json"
 const AD_UNTIL_PREFIX := "ad_until:"
-const PREFS := {"volume":.62,"quality":1,"orientation":0,"music":0,"comfort":true,"vibration":true,"touch":false,"auto_pickup":false}
+const PREFS := {"volume":.62,"quality":1,"orientation":0,"music":0,"comfort":true,"vibration":true,"touch":false,"auto_pickup":false,"language":"auto"}
 var folder := "user://"
 var message := ""
 var recovered := false
@@ -103,17 +103,17 @@ func read(slot: int) -> Dictionary:
 	var path := path_for(slot)
 	for suffix: String in ["",".bak"]:
 		if _newer(_read(path+suffix)):
-			message = "Slot ini perlu versi Boat Wave yang lebih baru."
+			message = L10n.t("app.save.newer_version")
 			return {}
 	for suffix: String in ["",".bak"]:
 		var data := _read(path+suffix)
 		if _valid(data):
 			recovered = suffix!=""
 			if recovered:
-				message = "Perjalanan dipulihkan dari cadangan."
+				message = L10n.t("app.save.recovered")
 			return data
 	if exists(slot):
-		message = "Data slot rusak. Berkas asli tetap disimpan."
+		message = L10n.t("app.save.corrupt")
 	return {}
 
 static func _parse_ad_until(entry: String) -> int:
@@ -146,6 +146,12 @@ static func _valid_receipt_profile(info: Dictionary) -> bool:
 	info["next_ad"] = int(next_ad)
 	return true
 
+static func _valid_language(value: Variant) -> bool:
+	if not value is String:
+		return false
+	var code: String = value
+	return L10n.choices().has(code)
+
 static func _valid_prefs(data: Dictionary) -> bool:
 	if data.is_empty():
 		return false
@@ -158,6 +164,11 @@ static func _valid_prefs(data: Dictionary) -> bool:
 		if typeof(PREFS[key])==TYPE_BOOL:
 			if not data[key] is bool:
 				return false
+		elif typeof(PREFS[key])==TYPE_STRING:
+			if not data[key] is String:
+				return false
+			if key=="language" and not _valid_language(data[key]):
+				continue
 		elif not _number(data[key]):
 			return false
 		matched += 1
@@ -236,14 +247,14 @@ func _atomic(path: String, state: Dictionary, is_slot: bool) -> bool:
 func write(slot: int, data: Dictionary) -> bool:
 	message = ""
 	if slot<1 or slot>SLOTS:
-		message = "Nomor slot tidak valid"
+		message = L10n.t("app.save.invalid_slot")
 		return false
 	if exists(slot) and read(slot).is_empty():
 		return false
 	if not _atomic(path_for(slot),data,true):
-		message = "Gagal menyimpan. Periksa ruang perangkat."
+		message = L10n.t("app.save.write_failed")
 		return false
-	message = "Tersimpan   ·   Slot %d" % slot
+	message = L10n.t("app.save.saved_slot") % slot
 	return true
 
 func _preserve_slot_claims(slot: int) -> bool:
@@ -408,12 +419,17 @@ func settings() -> Dictionary:
 			continue
 		if typeof(prefs[key])==TYPE_BOOL and source[key] is bool:
 			prefs[key] = source[key]
-		elif _number(source[key]) and typeof(prefs[key])!=TYPE_BOOL:
+		elif typeof(prefs[key])==TYPE_STRING and source[key] is String:
+			if key!="language" or _valid_language(source[key]):
+				prefs[key] = source[key]
+		elif typeof(prefs[key]) in [TYPE_INT,TYPE_FLOAT] and _number(source[key]):
 			if key=="volume":
-				prefs[key] = clampf(source[key],0.,1.)
+				prefs[key] = clampf(float(source[key]),0.,1.)
 			else:
 				prefs[key] = clampi(int(source[key]),0,Catalog.RADIO.size()-1 if key=="music" else 2)
 	return prefs
 
 func write_settings(data: Dictionary) -> bool:
+	if data.has("language") and not _valid_language(data["language"]):
+		return false
 	return _atomic(folder.path_join("preferences.json"),data,false)

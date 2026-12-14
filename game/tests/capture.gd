@@ -4,12 +4,27 @@ extends SceneTree
 func _initialize() -> void:
 	await process_frame
 	var game = load("res://main.tscn").instantiate()
-	var args := OS.get_cmdline_user_args()
-	if args.is_empty() or DisplayServer.get_name() == "headless":
+	var raw_args: PackedStringArray = OS.get_cmdline_user_args()
+	if raw_args.is_empty() or DisplayServer.get_name() == "headless":
 		printerr("Capture needs a path and a real renderer")
 		quit(2)
 		return
-	game.saves = SlotStore.new(args[0].get_base_dir().path_join("capture-"+str(Time.get_ticks_usec())))
+	var out_path: String = raw_args[0]
+	var args: Array[String] = [out_path]
+	var lang_override: String = ""
+	for idx: int in range(1, raw_args.size()):
+		var token: String = raw_args[idx]
+		if token.begins_with("lang="):
+			lang_override = token.trim_prefix("lang=").strip_edges()
+		else:
+			args.append(token)
+	var store := SlotStore.new(out_path.get_base_dir().path_join("capture-" + str(Time.get_ticks_usec())))
+	if not lang_override.is_empty():
+		var init_prefs: Dictionary = store.settings()
+		var lang_choice: String = lang_override if L10n.choices().has(lang_override) else L10n.resolve(lang_override)
+		init_prefs["language"] = lang_choice
+		store.write_settings(init_prefs)
+	game.saves = store
 	root.add_child(game)
 	current_scene = game
 	if args.size()>1 and args[1]!="title":
@@ -94,7 +109,7 @@ func _initialize() -> void:
 			for j in Catalog.FISH.size():
 				if "seen" in args:
 					game.voyage.d.records[str(j)] = {"n":1,"kg":Catalog.FISH[j][4]}
-			if args.size()>2:
+			if args.size()>2 and args[2].is_valid_int():
 				game.ui.picked_fish = int(args[2])
 		if args[1] in DeckUI.HEADINGS:
 			game.ui.show_page(args[1])

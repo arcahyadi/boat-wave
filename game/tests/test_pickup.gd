@@ -172,9 +172,11 @@ func test_gameplay(base_dir: String) -> bool:
 	var toggle_btn := find_button("pref:auto_pickup")
 	check(toggle_btn != null and not toggle_btn.disabled, "auto_pickup toggle present")
 	if toggle_btn != null:
-		check(toggle_btn.title == "Ambil otomatis", "setting label matches")
+		var expected_title: String = L10n.t("menu.settings.auto_pickup")
+		var expected_badge: String = L10n.t("menu.on") if app.prefs.auto_pickup else L10n.t("menu.off")
+		check(toggle_btn.title == expected_title and expected_title != "menu.settings.auto_pickup", "setting label matches")
 		check(not toggle_btn.subtitle.is_empty(), "setting has short UX explanation")
-		check(toggle_btn.badge == ("Aktif" if app.prefs.auto_pickup else "Mati"), "badge matches pref")
+		check(toggle_btn.badge == expected_badge and expected_badge != "menu.on" and expected_badge != "menu.off", "badge matches pref")
 	var toggled_state: bool = not bool(app.prefs.auto_pickup)
 	await choose("pref:auto_pickup")
 	check(app.prefs.auto_pickup == toggled_state, "title toggle updates pref")
