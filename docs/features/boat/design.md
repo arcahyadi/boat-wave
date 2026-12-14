@@ -1,6 +1,6 @@
 # Kendali kapal dan kamera
 
-**Status:** changed — code pending · **Updated:** 2026-12-13 · [GDD](../../GDD.md) · [Laut](../ocean/design.md)
+**Status:** implemented · **Updated:** 2026-12-14 · [GDD](../../GDD.md) · [Laut](../ocean/design.md)
 
 Pemain mengatur tenaga dan haluan untuk mendaki ombak. Kapal yang sama harus terasa berbeda ketika menghantam puncak dari depan, menyerong, atau menerima gelombang dari samping.
 
@@ -35,6 +35,7 @@ Saat orientasi berubah, lepaskan input sentuh yang kehilangan kontak. Saat tengg
 
 ## History
 
+- 2026-12-14 — D-007 dan D-008 tersedia pada prototipe lokal. Posisi mata kemudi mengikuti kapal saat melewati puncak.
 - 2026-12-13 — D-007 dan D-008 mempertahankan kebebasan desain kapal dan menambahkan kaca lipat pada perahu awal. Prototipe 0.1.0 masih memakai kaca tetap.
 - 2026-12-13 — Prototipe Godot 4.8 berfungsi di Windows. Lihat hasil uji dan batas pengukuran pada tautan di atas.
 

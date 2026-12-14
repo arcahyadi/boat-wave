@@ -135,7 +135,27 @@ def piece(name, bpm, chords, style):
     emit(name,np.stack(stereo,-1))
 
 
+def glass_sounds():
+    # Separate generator so the existing score and foley stay reproducible.
+    original_state = rng.bit_generator.state
+    rng.bit_generator.state = np.random.default_rng(740).bit_generator.state
+    try:
+        t = time(.58)
+        glide = np.sin(pi*t/.58)**.84
+        blade = noise(t, 930, 680)*.37 + noise(t, 290, 110)*.62
+        motor = .09*tone(t, 91) + .07*tone(t, 182)
+        flip = np.exp(-np.abs(t-.54)*89.)*noise(t, 372, 168)
+        emit('sweep', ((blade+motor)*glide+flip*.57)*soft_edge(t,.012))
+        t = time(.21)
+        click = noise(t, 1640, 960) + .48*tone(t, 760)
+        snap = click*np.exp(-t*48.) + .72*np.roll(click, int(.036*sr))*np.exp(-np.abs(t-.036)*92.)
+        emit('latch', (snap+.23*tone(t, 202)*np.exp(-t*19.))*soft_edge(t,.003))
+    finally:
+        rng.bit_generator.state = original_state
+
+
 if __name__=='__main__':
+    glass_sounds()
     sea()
     progression = [[41,53,57,60,64],[43,55,59,62,69],[40,52,55,59,62],[45,52,57,60,67],
                    [38,53,57,60,65],[43,53,57,62,67],[36,52,55,60,64],[36,50,55,59,62]]

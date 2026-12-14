@@ -56,7 +56,7 @@ func follow(boat: Skiff, dt: float) -> void:
 	focus.y = smooth_y
 	var back := heading_basis.z*stern_range*cos(altitude)
 	var chase := focus + back + Vector3.UP*(1.05*length+stern_range*sin(altitude))
-	var helm := boat.to_global(Vector3(0,1.828,.045)*length)
+	var helm := boat.to_global(Vector3(0,1.828,.155)*length)
 	var tunnel := boat.to_global(Vector3(0,1.79,3.75)*length)
 	var path := chase.lerp(tunnel,smoothstep(.37,.74,zoom)).lerp(helm,inside)
 	# Lift the line of sight over a crest between the stern and the lens.
@@ -70,11 +70,14 @@ func follow(boat: Skiff, dt: float) -> void:
 		var crest := boat.field.height(Vector2(point.x,point.z))
 		lift = maxf(lift,(crest+.57-point.y)/u)
 	clearance = maxf(lift,lerpf(clearance,lift,1.-exp(-dt*3.25)))
-	path.y += clearance
+	# At the helm, the eye belongs to the cabin. Wave clearance is useful
+	# outside the stern, but should never lift the eye through the roof.
+	path.y += clearance*(1.-smoothstep(.48,.74,zoom))
 	var aim := -heading_basis.z + Vector3.DOWN*(lerpf(.175+slim*.009,.078,travel)+pitch+clearance/maxf(stern_range,1.))
 	var look_basis := Basis.looking_at(aim.normalized(),Vector3.UP)
-	var helm_view := boat.basis*Basis(Vector3.UP,orbit)*Basis(Vector3.RIGHT,-.099-pitch)
-	var level_view := Basis(Vector3.UP,yaw+orbit)*Basis(Vector3.RIGHT,-.099-pitch)
+	var tilt := Basis(Vector3.RIGHT,-.132-pitch)
+	var helm_view := boat.basis*Basis(Vector3.UP,orbit)*tilt
+	var level_view := Basis(Vector3.UP,yaw+orbit)*tilt
 	var soft := level_view.slerp(helm_view.orthonormalized(),.45 if comfortable else .86)
 	global_transform = Transform3D(look_basis.slerp(soft,inside),path)
 	fov = lerpf(51.+slim*17.,72.+slim*18.,travel)

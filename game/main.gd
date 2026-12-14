@@ -104,6 +104,10 @@ func _apply_preferences() -> void:
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.001,prefs.volume)))
 	if ocean.quality!=prefs.quality:
 		ocean.set_quality(prefs.quality)
+	# Render the 3D world at a lower cost on entry-level hardware. Keep the
+	# HUD, touch geometry and photo canvas at native viewport resolution.
+	get_viewport().scaling_3d_scale = [.76,.90,1.0][prefs.quality]
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if prefs.quality==0 else Viewport.MSAA_2X
 	if OS.has_feature("mobile"):
 		DisplayServer.screen_set_orientation([DisplayServer.SCREEN_PORTRAIT,DisplayServer.SCREEN_LANDSCAPE,DisplayServer.SCREEN_SENSOR][prefs.orientation])
 
@@ -146,6 +150,7 @@ func to_title() -> void:
 	boat.field = ocean.field
 	boat.freeze = true
 	boat.set_boat(0,0)
+	boat.reset_glass(false,false)
 	boat.set_lamps(true)
 	world.start(voyage.chart,ocean.field,{})
 	ui.show_page("title",false)
@@ -186,8 +191,8 @@ func begin(slot: int, from_save: bool, seed_value := 0) -> void:
 		boat.place(Transform3D(Basis.IDENTITY,Vector3(0,game.field.height(Vector2.ZERO),0)))
 		boat.engine = true
 		boat.set_lamps(false)
-		boat.wipers = false
 		game.fit(boat)
+		boat.reset_glass(false,false)
 	voyage = game
 	if harbor!=null:
 		harbor.reset()
@@ -424,6 +429,7 @@ func _process(delta: float) -> void:
 		return
 	if page=="":
 		if not hud.photo:
+			boat.update_glass(delta)
 			voyage.sky.draw_sky(ocean)
 		var aim := Input.get_vector("look_l","look_r","look_u","look_d",.21)
 		if aim.length()>.01:
@@ -431,7 +437,7 @@ func _process(delta: float) -> void:
 		camera.follow(boat,delta)
 		ocean.water.set_shader_parameter("surf",world.surf)
 		ocean.water.set_shader_parameter("coast",world.sandbar)
-		ocean.sync(boat.position,boat.forward(),boat.speed,boat.scale_factor)
+		ocean.sync(boat.position,boat.forward(),boat.speed,boat.scale_factor,boat.waterline)
 		boat.animate(voyage.d.fuel/voyage.max_fuel(),voyage.d.hull*.01)
 		line.update(voyage,boat)
 		atmosphere.update(ocean,boat,voyage.sky,camera,true)
@@ -486,7 +492,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		if event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
-			camera.look(event.relative)
+			camera.look(event.screen_relative)
 		elif event.button_mask&MOUSE_BUTTON_MASK_LEFT:
 			hud.drag(-1,event.position,event.relative)
 		return
@@ -498,7 +504,7 @@ func _input(event: InputEvent) -> void:
 			pressed("photo")
 			get_viewport().set_input_as_handled()
 		return
-	for action in ["camera","engine","horn","lamps","wipe","cast","collect","journal","upgrade","radio","photo","pilot","save","hide_ui"]:
+	for action in ["camera","engine","horn","lamps","wipe","glass","cast","collect","journal","upgrade","radio","photo","pilot","save","hide_ui"]:
 		if event.is_action_pressed(action):
 			pressed(action)
 			get_viewport().set_input_as_handled()
@@ -648,14 +654,18 @@ func pressed(cmd: String) -> void:
 			boat.engine = true
 			if page!="":
 				ui.show_page("")
-		"engine","lamps","wipe","horn":
+		"engine","lamps","wipe","glass","horn":
 			if cmd=="engine":
 				boat.engine = not boat.engine
 				v.pilot = false
 			elif cmd=="lamps":
 				boat.set_lamps(not boat.lamp_on)
 			elif cmd=="wipe":
-				boat.wipers = not boat.wipers
+				boat.toggle_wipers()
+				_mark_save()
+			elif cmd=="glass" and boat.model_id==0:
+				boat.toggle_glass()
+				_mark_save()
 			elif cmd=="horn":
 				audio.play("horn",.45)
 			if page!="":

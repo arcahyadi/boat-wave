@@ -3,15 +3,21 @@ extends RefCounted
 
 # Instanced features follow the parent mesh. The ocean clock freezes in photo mode.
 static func blowhole() -> MeshInstance3D:
-	var drops := Forge.new()
-	var water := Color("e1fffa")
-	for i in 36:
+	var plume := SurfaceTool.new()
+	plume.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mist := ShaderMaterial.new()
+	mist.shader = preload("res://world/breath.gdshader")
+	mist.set_shader_parameter("noise_map",preload("res://art/fields.png"))
+	for i in 85:
 		var a := i*2.39996
-		var u := (i%13+1.)/13.
-		var reach := (.31+.79*u)*u
-		var p := Vector3(cos(a)*reach,u*4.6-1.4*pow(u,3.),sin(a)*reach)
-		drops.rod(p-Vector3.UP*(.32-.21*u),p,.042+.057*u,water,4,.034)
-	var obj := drops.finish(Forge.paint())
+		var direction := Vector3(cos(a),float(i%23)/22.,sin(a))
+		for point in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+			plume.set_uv(point)
+			plume.add_vertex(direction)
+	var obj := MeshInstance3D.new()
+	obj.mesh = plume.commit()
+	obj.material_override = mist
+	obj.extra_cull_margin = 6.
 	obj.position = Vector3(0.,1.6,-3.2)
 	obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return obj
@@ -40,8 +46,8 @@ static func shaft(phantom: bool) -> Node3D:
 
 static func whale(whale_mesh: Node3D,spout: MeshInstance3D,time: float,phase: float) -> void:
 	var breath := fposmod(.51*time+phase,TAU)
-	var t := (breath-.96)*1.39
+	var t := (breath-.96)*.74
 	spout.visible = t>0. and t<1.
 	if spout.visible:
-		spout.scale = Vector3(.17+t*1.4,maxf(.01,4.*t*(1.-t)),.17+t*1.4)
+		spout.material_override.set_shader_parameter("age",t)
 	whale_mesh.rotation.x = cos(breath)*.21

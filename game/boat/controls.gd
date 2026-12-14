@@ -5,13 +5,14 @@ const KEYS := {
 	"port":[KEY_A,KEY_LEFT], "starboard":[KEY_D,KEY_RIGHT],
 	"ahead":[KEY_W,KEY_UP], "astern":[KEY_S,KEY_DOWN],
 	"camera":[KEY_C], "engine":[KEY_X], "horn":[KEY_H],
-	"lamps":[KEY_L], "wipe":[KEY_V], "cast":[KEY_F], "collect":[KEY_E],
+	"lamps":[KEY_L], "wipe":[KEY_V], "glass":[KEY_G], "cast":[KEY_F], "collect":[KEY_E],
 	"journal":[KEY_J], "upgrade":[KEY_U], "radio":[KEY_R], "photo":[KEY_P],
 	"pilot":[KEY_T], "save":[KEY_F5], "menu":[KEY_ESCAPE], "hide_ui":[KEY_TAB],
 	"wave":[KEY_1],"cross_wave":[KEY_2],"weather":[KEY_3],"rescue":[KEY_0],
 	"markers":[KEY_F3], "hold":[KEY_SPACE]
 }
 const PAD := {"camera":JOY_BUTTON_RIGHT_SHOULDER,"menu":JOY_BUTTON_START,
+	"glass":JOY_BUTTON_LEFT_STICK,"wipe":JOY_BUTTON_RIGHT_STICK,
 	"cast":JOY_BUTTON_X,"collect":JOY_BUTTON_A,"engine":JOY_BUTTON_B,
 	"upgrade":JOY_BUTTON_Y,"radio":JOY_BUTTON_DPAD_LEFT,"lamps":JOY_BUTTON_DPAD_UP,
 	"horn":JOY_BUTTON_DPAD_DOWN,"pilot":JOY_BUTTON_DPAD_RIGHT,

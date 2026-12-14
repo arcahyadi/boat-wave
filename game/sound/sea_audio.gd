@@ -7,12 +7,14 @@ var effects := {}
 var last_fish := ""
 var whale_time := 0.
 var paused_for_exit := false
+var _last_lift := -1.
+var _sweep_side := -1
 
 func _ready() -> void:
 	# A dummy driver does not consume the final queued mix on immediate exit.
 	# The dedicated sound test starts and drains that queue explicitly.
 	paused_for_exit = AudioServer.get_driver_name()=="Dummy" and not "--check-audio" in OS.get_cmdline_user_args()
-	for clip in ["ocean","motor","wind","rain","lofi","piano","guitar","score","signal","click","bite","horn","thunder","whale","slam"]:
+	for clip in ["ocean","motor","wind","rain","lofi","piano","guitar","score","signal","click","bite","horn","thunder","whale","slam","sweep","latch"]:
 		var player := AudioStreamPlayer.new()
 		player.name = clip
 		player.bus = &"Master"
@@ -22,7 +24,7 @@ func _ready() -> void:
 		player.stream = stream
 		player.volume_db = -65.
 		add_child(player)
-		if clip in ["click","bite","horn","thunder","whale","slam"]:
+		if clip in ["click","bite","horn","thunder","whale","slam","sweep","latch"]:
 			player.max_polyphony = 2
 			effects[clip] = player
 		else:
@@ -66,12 +68,26 @@ func mix_voyage(dt: float, game) -> void:
 	var moving := clampf(b.speed/8.,0.,1.)
 	var gas := absf(b.throttle)
 	var s := 1.-exp(-dt*4.)
-	var cabin := .70 if game.camera.zoom>.85 else 1.
+	var covered := smoothstep(.78,1.,game.camera.zoom)*b.glass_lift
+	var cabin := 1.-covered*(.17 if b.model_id==0 else .30)
 	var wash := (.22+moving*.23+v.sky.climate.y*.17)*cabin
 	_level("ocean",wash if active else .16,s)
 	_level("wind",(.023+v.sky.climate.y*.28)*cabin if active else .0,s)
 	_level("motor",(.1+.18*gas)*cabin if active and b.engine else .0,s,.75+gas*.9+moving*.23)
-	_level("rain",v.sky.rain*.56 if active else .0,s)
+	_level("rain",v.sky.rain*(.48+.11*covered) if active else .0,s,1.-.08*covered)
+	# Follow the movement of the blade, including park and pause. A stationary
+	# windshield on loading a slot must not trigger a latch sound.
+	if active:
+		if _last_lift>0. and _last_lift<1. and b.glass_lift in [0.,1.]:
+			play("latch",.063+.17*game.camera.zoom)
+		var side := int(b.sweep_clock/PI)%2 if b.wipers and b.glass_lift>=1. else -1
+		if side>=0 and side!=_sweep_side:
+			play("sweep",.042+.113*covered)
+		_sweep_side = side
+		_last_lift = b.glass_lift
+	elif not game.playing:
+		_last_lift = -1.
+		_sweep_side = -1
 	var station: String = DIAL[game.prefs.music]
 	for id in ["lofi","piano","guitar","score","signal"]:
 		var gain := .0

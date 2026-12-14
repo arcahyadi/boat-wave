@@ -2,7 +2,7 @@
 
 **Arah visual D-007 dan D-008** · 2026-12-13 · [GDD](GDD.md#decisions) · [Teknik laut](TDD.md#permukaan-air) · [Rencana uji](ROADMAP.md#prototipe-visual)
 
-**Arah baru, belum diterapkan di 0.1.0.** Pemain mematikan mesin. Sinar sore menyentuh lis lambung, tali tambat dan ujung joran. Riak memecah bayangan perahu di sekitar pelampung. Saat angin naik, pantulan langit pecah, sisi bawah ombak menggelap dan buih tertiup melintasi puncak. Saat malam, cahaya hangat dari panel menyentuh tepian kaca yang basah.
+**Prototipe visual offline, 14 Desember 2026.** Pemain mematikan mesin. Sinar sore menyentuh lis lambung, tali tambat dan ujung joran. Riak memecah bayangan perahu di sekitar pelampung. Saat angin naik, pantulan langit pecah, sisi bawah ombak menggelap dan buih tertiup melintasi puncak. Saat malam, cahaya hangat dari panel menyentuh tepian kaca yang basah.
 
 Gaya semi-realistis sinematik harus terbaca sambil mengemudi. Tanpa HUD atau radio, pemain masih bisa memperkirakan arah angin, membedakan lereng dan lembah, lalu memilih sudut mendaki ombak.
 
@@ -86,8 +86,10 @@ Saat radio dimatikan, pertahankan lapisan suara berikut.
 
 ## Asal aset prototipe
 
+- [Data cuaca](../tools/bake_weather.py) menghasilkan kemiringan riak, kepadatan awan dan pola buih. [Panel instrumen](../tools/bake_dials.py) mencetak skala dan label dengan font Outfit. Keduanya memakai data orisinal dan dapat dibuat ulang menggunakan Python, NumPy dan Pillow.
+
 - [Forge](../game/art/forge.gd), [Shipyard](../game/boat/shipyard.gd) dan [MarineProps](../game/world/props.gd) menyusun mesh orisinal secara prosedural. Panel kemudi, joran dan ikon dibuat untuk proyek ini. [Ilustrasi ikan](../game/ui/fish_print.gd) digambar oleh Control. Splash berasal dari [logo judul](../game/ui/title_art.gd) melalui [render_splash.gd](../tools/render_splash.gd).
-- [bake_fields.py](../tools/bake_fields.py) menghasilkan data tekstur untuk riak, cat, buih, kaca dan awan. [bake_audio.py](../tools/bake_audio.py) menyintesis 15 berkas OGG termasuk empat kanal musik. Keduanya bisa dibuat ulang tanpa aset referensi eksternal.
+- [bake_fields.py](../tools/bake_fields.py) menghasilkan data tekstur untuk riak, cat, buih, kaca dan awan. [bake_audio.py](../tools/bake_audio.py) menyintesis 17 berkas OGG termasuk empat kanal musik, suara pengunci kaca dan sapuan wiper. Keduanya bisa dibuat ulang tanpa aset referensi eksternal.
 - Font [Fraunces](https://github.com/google/fonts/tree/main/ofl/fraunces) dan [Outfit](https://github.com/google/fonts/tree/main/ofl/outfit) memakai SIL Open Font License. Salinan [lisensi Fraunces](../game/art/fonts/fraunces-OFL.txt) dan [lisensi Outfit](../game/art/fonts/outfit-OFL.txt) disertakan.
 - [Lisensi Godot](../game/art/godot-license.txt) dan [atribusi komponen](../game/art/godot-copyright.txt) tersimpan bersama game. Tidak ada model, audio atau tekstur yang diambil dari permainan atau video referensi.
 

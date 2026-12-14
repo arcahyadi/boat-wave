@@ -33,6 +33,10 @@ func _read(path: String) -> Dictionary:
 	return json.data
 
 func _valid(v: Dictionary) -> bool:
+	# Older v1 slots saved just the wiper switch. Never coerce malformed
+	# fields or touch a later save format when supplying this optional key.
+	if _number(v.get("version")) and v.version==VERSION and not v.has("glass") and v.get("wipers") is bool:
+		v.glass = v.wipers and _number(v.get("tier")) and v.tier==0
 	for key in _schema:
 		if not v.has(key):
 			return false
@@ -329,6 +333,7 @@ func snapshot(v: Voyage,b: Skiff) -> Dictionary:
 	d.engine = b.engine
 	d.lamps = b.lamp_on
 	d.wipers = b.wipers
+	d.glass = b.glass_up
 	return d.duplicate(true)
 
 func restore(data: Dictionary, slot: int, b: Skiff) -> Voyage:
@@ -354,8 +359,8 @@ func restore(data: Dictionary, slot: int, b: Skiff) -> Voyage:
 	b.field = f
 	b.engine = data.engine
 	b.set_lamps(data.lamps)
-	b.wipers = data.wipers
 	v.fit(b)
+	b.reset_glass(data.get("glass",data.wipers and b.model_id==0),data.wipers)
 	s.step(.0,f,v.chart,Vector2(p[0],p[2]))
 	var transform := Transform3D(Basis.from_euler(Vector3(p[3],p[4],p[5])),Vector3(p[0],p[1],p[2]))
 	b.place(transform,Vector3(p[6],p[7],p[8]),Vector3(p[9],p[10],p[11]))

@@ -6,6 +6,8 @@ SeaAudio mencampur loop sesuai gas, posisi kamera, hujan dan keadaan jeda. Kamer
 
 ## Kode dan data
 
+[Skiff](../../../game/boat/skiff.gd) menggerakkan engsel dan menunggu kaca tegak sebelum menyapu. [Shipyard](../../../game/boat/shipyard.gd) membentuk bingkai dan bilah. Bidang tetesan memakai engsel yang sama. [SlotStore](../../../game/sim/saves.gd) melengkapi nilai `glass` saat membaca slot v1 lama tanpa mengubah berkas sumber.
+
 - [`game/sound/sea_audio.gd`](../../../game/sound/sea_audio.gd)
 - [`game/ui/menus.gd`](../../../game/ui/menus.gd)
 - [`game/sea/weather_fx.gd`](../../../game/sea/weather_fx.gd)

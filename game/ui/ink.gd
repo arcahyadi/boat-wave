@@ -1,12 +1,12 @@
 class_name Ink
 extends RefCounted
 
-const PAPER := Color("ffefd0")
-const NAVY := Color("0b2733")
-const SEA := Color("143f49")
-const GOLD := Color("ffc171")
-const MINT := Color("8ed6c6")
-const DUST := Color("a4c4c3")
+const PAPER := Color("fff3da")
+const NAVY := Color("081d29")
+const SEA := Color("133a45")
+const GOLD := Color("ffc37c")
+const MINT := Color("96e0d1")
+const DUST := Color("b4c9ce")
 const RED := Color("fd8662")
 const FONT = preload("res://art/fonts/outfit.ttf")
 const SERIF = preload("res://art/fonts/fraunces.ttf")

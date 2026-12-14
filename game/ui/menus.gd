@@ -333,7 +333,7 @@ func rows() -> void:
 			note("C berpindah kamera. Gulir untuk zoom, tahan klik kanan dan geser untuk menengok. Sentuh ikon kamera, geser area laut atau cubit dengan dua jari untuk zoom.")
 			subheading("Aktivitas")
 			note("E mengambil barang atau berinteraksi. F melempar kail saat kapal pelan. Tekan F lagi ketika jarum masuk ke area emas. Makan atau jual hasilnya lewat Persediaan.")
-			note("U membuka Bengkel, J buku pelaut, R radio, P mode foto, Tab menyembunyikan HUD. L lampu, V wiper, H klakson, T autopilot. F5 menyimpan. Esc membuka menu atau kembali.")
+			note("U membuka Bengkel, J buku pelaut, R radio, P mode foto, Tab menyembunyikan HUD. L lampu, G kaca lipat, V wiper, H klakson, T autopilot. F5 menyimpan. Esc membuka menu atau kembali.")
 			subheading("Controller")
 			note("Stik kiri untuk berlayar, stik kanan untuk melihat, RB kamera, A interaksi, X pancing, Y bengkel, B mesin, Start menu. Gunakan D-pad untuk memilih dan A untuk konfirmasi.")
 			note("Jarum kemudi dari kiri ke kanan menunjukkan BBM, kecepatan, belokan, gas dan lambung. Jarum merah pada kompas menunjuk utara.")
@@ -515,6 +515,9 @@ func bridge_rows(d: Dictionary) -> void:
 			row("engine","Mesin","","engine",onoff(app.boat.engine))
 			row("pilot","Autopilot","Kemudi manual membatalkan pilot.","pilot",onoff(v.pilot) if v.rank("pilot") else "Terkunci",false,v.rank("pilot")==0)
 			pair("lamps","Lampu  ·  "+onoff(app.boat.lamp_on),"wipe","Wiper  ·  "+onoff(app.boat.wipers))
+			if app.boat.model_id==0:
+				row("glass","Lipat kaca depan" if app.boat.glass_up else "Naikkan kaca depan",
+					"Melipat kaca mematikan wiper." if app.boat.glass_up else "Wiper bisa menaikkan kaca.","gear")
 			pair("horn","Klakson","photo","Mode foto")
 			row("camera","Pindah kamera","","camera")
 			if d.creative:

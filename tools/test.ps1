@@ -47,15 +47,19 @@ try {
         services='Services sandbox: .* 0 failures'; ui_layout='button checks, 0 issues'
         pickup='(?m)^Pickup: [1-9]\d* checks, 0 failures\b'; hud='(?m)^HUD layout: [1-9]\d* checks, 0 failures\b'
         recovery='(?m)^Recovery: [1-9]\d* checks, 0 failures\b'
+        wake='(?m)^Wake: [1-9]\d* checks, 0 failures\b'
     }
     foreach ($entry in $checks.GetEnumerator()) {
         Invoke-BoatCheck $entry.Key ($common + "res://tests/test_$($entry.Key).gd") $entry.Value
     }
     Invoke-BoatCheck 'negative' ($common + @('res://tests/test_voyage.gd','--','--negative')) 'FAIL negative control' 1
     Invoke-BoatCheck 'sound' @('--headless','--script','res://tests/test_sound.gd','--','--check-audio') 'true position'
+    $glassKey = 'slot_' + [DateTime]::UtcNow.Ticks
     foreach ($mode in @('fresh','reload')) {
         Invoke-BoatCheck $mode ($common + @('res://tests/test_game.gd','--',$mode)) 'Playthrough: .* 0 failures'
+        Invoke-BoatCheck "glass-$mode" ($common + @('res://tests/test_windshield.gd','--',$mode,$glassKey)) 'Windshield: [1-9]\d* checks, 0 failures'
     }
+    Invoke-BoatCheck 'glass-negative' ($common + @('res://tests/test_windshield.gd','--','negative')) 'Windshield: [1-9]\d* checks, 1 failures' 1
     $crossing = $common + 'res://tests/test_crossing.gd'
     if ($Long) { $crossing += @('--','--long') }
     Invoke-BoatCheck 'crossing' $crossing 'Crossing failures: 0'

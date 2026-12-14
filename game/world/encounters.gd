@@ -109,6 +109,8 @@ func update(boat: Skiff, weather: MarineWeather, dt: float) -> void:
 	refresh(pos)
 	var t := sea.elapsed
 	material.set_shader_parameter("lights",1. if weather.night else weather.climate.z*.55)
+	material.set_shader_parameter("wetness",weather.rain)
+	material.set_shader_parameter("ambient_level",.30 if weather.night else 1.)
 	if weather.event!=_event:
 		_event = weather.event
 		remove("apparition")
@@ -168,6 +170,8 @@ func update(boat: Skiff, weather: MarineWeather, dt: float) -> void:
 		node.rotation = Vector3(sin(t*.38+a)*.061 if not land else 0.,yaw,roll)
 		if kind=="whale":
 			MarineMotion.whale(node,entry.spout,t,a)
+			if entry.spout.visible:
+				entry.spout.material_override.set_shader_parameter("light_level",.29+weather.flash if weather.night else 1.)
 		if land:
 			entry.beam.visible = weather.night or weather.climate.z>.31
 			entry.beam.rotation.y = t*.61+a

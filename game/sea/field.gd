@@ -11,6 +11,7 @@ const SEEDS := [0.0, 2.9, 1.3, 0.4, 3.2, 4.62]
 var waves := PackedVector4Array()
 var phase := PackedFloat32Array()
 var frequency := PackedFloat32Array()
+var lag_rotation := PackedVector4Array()
 var steepness := 0.54
 var strength := 0.65
 var angle := 0.27
@@ -28,6 +29,7 @@ func _init() -> void:
 	waves.resize(COUNT)
 	phase.resize(COUNT)
 	frequency.resize(COUNT)
+	lag_rotation.resize(COUNT)
 	set_sea(strength)
 
 func set_sea(size: float, direction := 0.27, solo := false) -> void:
@@ -44,6 +46,10 @@ func set_sea(size: float, direction := 0.27, solo := false) -> void:
 		var choppiness := 0.0 if solo else steepness
 		waves[i] = Vector4(sin(theta) * k, cos(theta) * k, amp, amp * choppiness)
 		frequency[i] = TAU / (5.0 if size < 1.0 else 8.0) if solo else sqrt(9.81 * k)
+		# Reconstruct two previous crest positions without extra per-vertex trig.
+		var first := frequency[i]*.43
+		var second := frequency[i]*1.12
+		lag_rotation[i] = Vector4(cos(first),sin(first),cos(second),sin(second))*amp*choppiness*k
 	_update_phases()
 
 func rebase(shift: Vector2) -> void:
@@ -120,6 +126,7 @@ func height(p: Vector2) -> float:
 func update_material(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("waves", waves)
 	mat.set_shader_parameter("phase", phase)
+	mat.set_shader_parameter("lag_rotation", lag_rotation)
 	mat.set_shader_parameter("rogue", rogue)
 	mat.set_shader_parameter("sea_time", fposmod(elapsed, 4096.0))
 	mat.set_shader_parameter("chart_offset", Vector2(fposmod(offset_x, 2048.0), fposmod(offset_z, 2048.0)))

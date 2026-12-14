@@ -24,6 +24,14 @@ var command := Vector2.ZERO
 var engine := true
 var lamp_on := false
 var wipers := false
+var glass_up := false
+var glass_lift := 0.0
+var sweep_clock := 0.0
+var glass_pivot: Node3D
+var glass_pane := MeshInstance3D.new()
+var blade: Node3D
+const SWING_TIME := .58
+const PARK := 1.48
 var speed := 0.0
 var top_speed := 8.1
 var thrust_ratio := 1.0
@@ -32,6 +40,8 @@ var stability := 1.0
 var wind := Vector2.ZERO
 var burden := 0.0
 var wet := 0
+# Visual contact weights from the existing buoyancy samples, bow then stern.
+var waterline := Vector2.ZERO
 var impact := 0.0
 var model_id := 0
 var skin_id := 0
@@ -42,6 +52,12 @@ var _velocity := Vector3.ZERO
 var _angular := Vector3.ZERO
 
 func _ready() -> void:
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(1.484,.82)
+	glass_pane.mesh = sheet
+	glass_pane.position = Vector3(0,.41,0)
+	glass_pane.visible = false
+	glass_pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lantern)
 	add_child(beam)
 	lantern.light_color = Color("ffb34e")
@@ -57,11 +73,17 @@ func _ready() -> void:
 
 func set_lamps(on: bool) -> void:
 	lamp_on = on
+	if model:
+		model.get_node("Dials").material_override.set_shader_parameter("backlight",float(on))
 	paint.set_shader_parameter("lights",1.0 if on else 0.0)
 	beam.visible = on
 	lantern.visible = on
 
 func set_boat(tier: int, skin: int) -> void:
+	if model_id!=tier:
+		wipers = false
+		sweep_clock = 0.
+		glass_lift = 1. if tier!=0 or glass_up else 0.
 	if model:
 		model.queue_free()
 	model_id = tier
@@ -70,6 +92,13 @@ func set_boat(tier: int, skin: int) -> void:
 	model = Shipyard.new().ship(tier,skin,paint)
 	model.scale = Vector3.ONE*scale_factor
 	add_child(model)
+	glass_pivot = model.get_node("Windshield")
+	if glass_pane.get_parent():
+		glass_pane.get_parent().remove_child(glass_pane)
+	glass_pivot.add_child(glass_pane)
+	blade = glass_pivot.get_node("Wiper")
+	update_glass(0.)
+	set_lamps(lamp_on)
 	needles.clear()
 	for i in 5:
 		needles.append(model.get_node("Dial%d"%i))
@@ -84,6 +113,39 @@ func set_boat(tier: int, skin: int) -> void:
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.,-.08,0.)*scale_factor
 
+func reset_glass(raised: bool, wipe: bool) -> void:
+	glass_up = raised or (wipe and model_id==0)
+	glass_lift = 1. if model_id!=0 or glass_up else 0.
+	wipers = wipe
+	sweep_clock = 0.
+	update_glass(0.)
+
+func toggle_glass() -> void:
+	if model_id!=0:
+		return
+	glass_up = not glass_up
+	if not glass_up:
+		wipers = false
+		sweep_clock = 0.
+
+func toggle_wipers() -> void:
+	wipers = not wipers
+	if wipers and model_id==0:
+		glass_up = true
+	sweep_clock = 0.
+
+func update_glass(dt: float) -> void:
+	var target := 1. if glass_up or model_id!=0 else 0.
+	glass_lift = move_toward(glass_lift,target,dt/SWING_TIME)
+	glass_pivot.rotation.x = -PI*.5*(1.-smoothstep(0.,1.,glass_lift))
+	if wipers and glass_lift>=1.:
+		sweep_clock += dt*5.25
+		if sweep_clock>=TAU*2.:
+			sweep_clock -= TAU
+		blade.rotation.z = .75+.73*cos(sweep_clock)
+	else:
+		blade.rotation.z = PARK
+
 func forward() -> Vector2:
 	return Vector2(-basis.z.x,-basis.z.z).normalized()
 
@@ -94,6 +156,7 @@ func place(pose: Transform3D, velocity := Vector3.ZERO, angular := Vector3.ZERO)
 	_angular = angular
 	_cooldown = 1.2
 	impact = 0.0
+	waterline = Vector2.ZERO
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if not field:
@@ -117,6 +180,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	rudder = move_toward(rudder,command.x,dt*3.0)
 	var heaviest := 0.0
 	var wetted := 0
+	var contacts := Vector2.ZERO
 	var draft := DRAFT*scale_factor
 	var g := state.total_gravity.length()
 	var weight := mass*g
@@ -134,9 +198,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		# V = probe area x submerged depth. Eight volumes together displace the
 		# resting boat mass at design draft. Damping tends to zero on emergence.
 		var ratio := immersion/draft
+		if point.z<0.:
+			contacts.x += minf(1.,ratio)
+		else:
+			contacts.y += minf(1.,ratio)
 		var lift := ratio + strike*.59*minf(1.,ratio*1.8)
 		state.apply_force(Vector3.UP*weight/PROBES.size()*clampf(lift,0.,3.45),lever)
 	wet = wetted
+	waterline = (contacts*.35).clamp(Vector2.ZERO,Vector2.ONE)
 	var water_contact := minf(1.,wetted*.22)
 	var prop := throttle * thrust_ratio * 2.58 * maxf(0.,b.y.y)
 	var drag := head*(.075 + absf(head)*(2.58-.075*top_speed)/(top_speed*top_speed))
@@ -162,4 +231,3 @@ func animate(fuel := 1., hull := 1.) -> void:
 		needles[i].rotation.z = lerpf(2.24,-2.24,values[i])
 	compass.rotation.y = forward().angle()+PI*.5
 	model.get_node("Helm").rotation.z = -rudder*2.2
-	model.get_node("Wiper").rotation.z = .51+sin(field.elapsed*6.)*.88 if wipers else -.14

@@ -1,6 +1,6 @@
 # Boat Wave — Roadmap pengembangan
 
-**2026-12-13 · Prototipe 0.1.0.** M1 sampai M4 bisa diuji dalam game. M5 masih memerlukan verifikasi perangkat dan integrasi toko. Lihat [arsitektur](ARCHITECTURE.md) dan [catatan uji](../PROGRESS.md). [GDD](GDD.md) · [TDD](TDD.md) · [Panduan seni](ART_DIRECTION.md)
+**2026-12-14 · Prototipe 0.1.0.** M1 sampai M4 bisa diuji dalam game. M5 memprioritaskan verifikasi versi offline pada perangkat. Lihat [arsitektur](ARCHITECTURE.md) dan [catatan uji](../PROGRESS.md). [GDD](GDD.md) · [TDD](TDD.md) · [Panduan seni](ART_DIRECTION.md)
 
 | Tahap | Hasil yang bisa dimainkan | Pertanyaan utama |
 |---|---|---|
@@ -11,6 +11,8 @@
 | M5 | Kandidat rilis di lima platform | Apakah layanan opsional bisa gagal tanpa merusak perjalanan? |
 
 ## Prototipe visual
+
+**14 Desember 2026.** Prototipe lokal tersedia untuk penilaian offline. [Skrip perbandingan](../tools/visual_check.py) merekam lintasan pada versi awal dan baru. [Penampil](../tools/compare_visuals.py) memeriksa kecocokan posisi, waktu, cuaca, kualitas dan ukuran gambar lalu membuat galeri lokal. Lihat [hasil uji](../PROGRESS.md).
 
 **Usulan sebelum menuntaskan M5 [ASSUMPTION].** Uji [arah baru](ART_DIRECTION.md) pada perahu motor awal di Godot 4.8 dengan renderer Mobile. Mulai dengan model dan kamera yang ada agar pengaruh cahaya, air dan bahan bisa dinilai tersendiri. Gunakan kegiatan khas Boat Wave seperti memancing di air tenang, mendekati peti saat senja dan menghindari kayu terapung saat badai malam.
 
@@ -38,18 +40,41 @@
 
 ## Hasil terukur pada Windows
 
-Godot 4.8 stable, Windows x64, Vulkan Mobile, Intel UHD 750. Perintah `.\tools\test.ps1 -Graphics -Long` menyatukan pengujian headless dan GPU.
+14 Desember 2026, Godot 4.8 stable, Windows x64, Vulkan Mobile, Intel UHD 750. Perintah `.\tools\test.ps1 -Graphics -Long` menyatukan pengujian headless dan GPU.
 
 | Pengukuran | Hasil |
 |---|---|
-| Kesesuaian tinggi air | 6.000 inversi CPU dengan galat maksimum 0,00169 m. Baca balik GPU pada 55.296 titik di tiga rasio layar, empat keadaan laut dan tiga kualitas. Selisih maksimum 0,015 m. |
+| Kesesuaian tinggi air | 6.000 inversi CPU dengan galat maksimum 0,00169 m. [Uji GPU](features/ocean/testing.md) sebelum dan sesudah perpindahan acuan lulus. Selisih maksimum 0,0247 m. |
 | Generasi | 320 seed, 72.706 lokasi termasuk 255 pulau dan 1.798 paus, tanpa pelanggaran pemeriksaan posisi. |
-| Perjalanan | 144.000 langkah fisika, 9.557,4 m, empat wilayah, enam cuaca, sembilan perpindahan acuan. Memori statis 105,2 hingga 105,6 MiB. |
-| Menu, foto dan save | 955 pemeriksaan tombol, 474 pemeriksaan HUD, 401 pemeriksaan pemulihan dan 76 pemeriksaan pickup. 41 pemeriksaan album dan spesies melalui Vulkan. 29 pemeriksaan bermain dan tiga pemeriksaan proses baru. |
+| Perjalanan | 144.000 langkah fisika, 9.557,4 m, empat wilayah, enam cuaca, sembilan perpindahan acuan. Memori statis dari 111,6 menjadi 113,4 MiB. |
+| Menu, foto dan save | 960 pemeriksaan tombol, 474 pemeriksaan HUD, 401 pemeriksaan pemulihan dan 76 pemeriksaan pickup. 41 pemeriksaan album dan spesies melalui Vulkan. 29 pemeriksaan bermain dan tiga pemeriksaan proses baru. |
 | Survival | Dua [pelayaran simulasi](features/survival/testing.md) 40 menit pada seed 5819 mencapai 16,77 km dan 17,45 km. Keduanya memuat kembali slot QA. |
 | Layanan opsional | 96 pemeriksaan dengan penyedia simulasi. Sandbox toko sesungguhnya belum terhubung. |
 
-Pengujian isi paket memuat PCK Windows, Linux, macOS dan iOS satu per satu dengan editor Godot 4.8 di Windows serta skrip uji eksternal. Keempat paket lulus 29 pemeriksaan bermain dan tiga pemeriksaan setelah proses baru. Hasil per sistem operasi dicatat terpisah di M5.
+[Pengujian isi paket](../tools/check_export_data.py) memuat PCK Windows, Linux, macOS dan iOS satu per satu dengan editor Godot 4.8 di Windows serta skrip uji eksternal. Tiap paket lulus uji bermain (29 pemeriksaan dan tiga saat buka ulang) serta kaca lipat (3.017 pemeriksaan dan sembilan saat buka ulang). Hasil per sistem operasi dicatat terpisah di M5.
+
+### Performa visual
+
+**Intel UHD 750, 1280×720, 14 Desember 2026.** Pada mesin ini, pilih Rendah jika prioritasnya kelancaran 60 FPS. Hanya Rendah yang menyelesaikan setidaknya 95% frame dalam 16,67 ms pada kedua skenario. Semua preset memenuhi batas 33,33 ms untuk p95. Pengujian ponsel fisik masih diperlukan.
+
+Perbandingan memakai Godot 4.8 stable 6b1d9928d di Windows dengan renderer Vulkan Mobile, VSync mati, audio Dummy, langkah simulasi tetap 60 Hz dan seed 57001. Versi awal berasal dari `875e23a`. Skenario [benchmark](../game/tests/bench.gd) buritan dimulai pukul 07.00. Skenario kemudi dimulai pukul 23.12 dengan lampu dan wiper aktif. Keduanya memakai badai dan ombak besar. Bandingkan versi pada baris yang sama karena kondisi kamera dan pencahayaan berbeda antarbaris.
+
+Pengukuran awal memakai dua putaran masing-masing 240 frame. Untuk mencakup bagian badai yang lebih panjang, uji ulang memakai dua putaran masing-masing 720 frame dengan urutan versi dibalik pada putaran kedua. Setiap proses melewati 65 frame pemanasan. Tabel memakai uji ulang. Rerata dan p95 dihitung dari gabungan 1.440 frame per versi pada tiap baris. P95 adalah waktu yang mencakup 95% frame tercepat.
+
+| Kamera | Kualitas | Rerata awal | Rerata baru | P95 awal | P95 baru | Frame baru di atas 16,67 ms |
+|---|---|---:|---:|---:|---:|---:|
+| Buritan | Rendah | 8,50 ms | 5,81 ms | 14,79 ms | 12,00 ms | 0,0% |
+| Buritan | Sedang | 10,21 ms | 11,02 ms | 17,37 ms | 18,46 ms | 18,3% |
+| Buritan | Tinggi | 10,62 ms | 13,19 ms | 18,54 ms | 20,91 ms | 38,1% |
+| Kemudi | Rendah | 8,97 ms | 6,89 ms | 16,45 ms | 14,23 ms | 0,1% |
+| Kemudi | Sedang | 11,96 ms | 14,37 ms | 19,94 ms | 22,37 ms | 42,0% |
+| Kemudi | Tinggi | 12,80 ms | 17,50 ms | 20,78 ms | 25,27 ms | 51,8% |
+
+Versi awal memakai skala 3D 100% dan MSAA 2× di semua preset. [Pengaturan baru](../game/main.gd) memakai 76% tanpa MSAA di Rendah, 90% dengan MSAA 2× di Sedang, serta 100% dengan MSAA 2× di Tinggi. HUD tetap pada resolusi keluaran. Di kemudi Tinggi, waktu GPU rata-rata naik dari 11,77 ke 16,61 ms dan penggunaan memori video dari 107,3 ke 121,1 MiB.
+
+**Kontrol pada resolusi penuh.** Ketika skala 3D dan MSAA versi baru disamakan dengan versi awal, rerata Rendah menjadi 8,51 ms di buritan dan 11,43 ms di kemudi. Pada Sedang hasilnya 12,09 ms dan 15,81 ms. Penghematan di Rendah terutama berasal dari skala 3D dan antialiasing yang lebih ringan.
+
+**Uji terpisah dari kemudi pada kualitas Tinggi.** Acuan diukur ulang di awal dan akhir rangkaian diagnostik dengan hasil gabungan 16,37 ms. Menonaktifkan MSAA saja memberi rerata 14,35 ms dan p95 21,99 ms. Mengubah skala 3D saja ke 90% memberi rerata 14,35 ms dan p95 21,94 ms. Menyembunyikan bidang kaca atau garis hujan saja tidak mempercepat render secara konsisten. Perubahan ini hanya berlaku di proses uji. Jika ingin mempertahankan kualitas Tinggi, uji skala render dan MSAA lebih dahulu sebelum mengurangi detail cuaca.
 
 ## M1 — Laut, kapal dan kamera
 
@@ -84,11 +109,13 @@ Lengkapi bioma dan cuaca, tingkat kelangkaan ikan, hadiah, foto satwa, kapal bar
 
 ## M5 — Kesiapan rilis
 
+**Prioritas 14 Desember 2026.** Pemilik memilih pengalaman offline terlebih dahulu. Pengujian toko dan iklan sungguhan di bawah ini ditunda.
+
 Uji layanan melalui lingkungan pengujian toko dan iklan. Bandingkan sesi tanpa jaringan, iklan ditolak, transaksi dibatalkan, konfirmasi ganda dan pembelian dipulihkan. Periksa izin penggunaan aset dan pemulihan save dari build terdahulu.
 
 | Target | Pemeriksaan khusus | Bukti saat ini |
 |---|---|---|
-| Android | Portrait pertama kali, rotasi layar, sentuhan, latar, suhu | APK debug v2/v3. Emulator Android 15 x86-64, 540×960 dan 960×540. New, Survival, Continue, Save, gas sentuh, rotasi, [kamera kemudi](media/android-helm.png) dan pemulihan setelah proses ditutup lolos. Perangkat ARM64 fisik belum diuji |
+| Android | Portrait pertama kali, rotasi layar, sentuhan, latar, suhu | Emulator Android 15 x86-64. Versi awal lulus uji rotasi dan kontrol pada 540×960 dan 960×540. Pembaruan APK debug secara offline mempertahankan slot v1. [Kaca dan wiper](features/atmosphere/testing.md#kaca-lipat) diuji di landscape. Perangkat ARM64 fisik belum diuji |
 | iOS | Build Xcode, area aman, rotasi, suspend dan resume | Proyek Xcode dihasilkan di Windows. Kompilasi, signing dan uji perangkat belum dijalankan |
 | Windows | Keyboard, mouse, controller, perubahan ukuran jendela | EXE x64 berjalan 300 frame Vulkan pada Intel UHD 750. Uji interaksi dari data PCK memakai editor. Controller fisik belum diuji |
 | macOS | Input, skala layar, audio dan akses slot lokal | ZIP aplikasi tersedia tanpa signing atau notarization. Belum dijalankan pada Mac |

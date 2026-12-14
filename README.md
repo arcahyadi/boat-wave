@@ -2,6 +2,10 @@
 
 Game pelayaran 3D untuk satu pemain. Jelajahi laut tanpa batas, baca arah ombak, kumpulkan part dan tangkap ikan. Seluruh permainan inti berjalan offline.
 
+**[Unduh APK Android v0.1.0](https://github.com/arcahyadi/boat-wave/releases/download/v0.1.0/BoatWave-0.1.0-android-debug.apk)** · [Semua paket, galeri dan hasil benchmark](https://github.com/arcahyadi/boat-wave/releases/tag/v0.1.0)
+
+Masuk ke GitHub dengan akun yang memiliki akses ke repo ini. Di Android, unduh dan buka APK debug, lalu pilih **Instal**. Paket mendukung ARM64 dan x86-64. Untuk mencoba pelayaran tanpa kebutuhan Survival, pilih **New → Creative** dan gunakan slot kosong. Paket iOS berupa proyek Xcode yang memerlukan Mac dan penandatanganan.
+
 ![Judul Boat Wave dengan kapal motor saat matahari terbenam](docs/media/title.png)
 
 ## Mainkan dari sumber
@@ -24,7 +28,8 @@ Di **Survival**, jaga BBM, bekal, suhu, mesin dan lambung. Perbaiki atau kuras a
 | Pindah buritan atau kemudi | C | RB |
 | Ambil barang, berinteraksi, ambil foto | E | A |
 | Memancing | F | X |
-| Mesin, lampu, wiper dan klakson | X, L, V, H | B, atas, menu Instrumen, bawah |
+| Mesin, lampu dan klakson | X, L, H | B, atas, bawah |
+| Kaca lipat perahu awal dan wiper | G, V | Tekan stik kiri, tekan stik kanan |
 | Bengkel, jurnal dan radio | U, J, R | Y, LB, kiri |
 | Autopilot | T setelah upgrade | Kanan |
 | Mode foto dan sembunyikan HUD | P, Tab | Back, menu |

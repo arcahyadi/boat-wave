@@ -8,8 +8,9 @@ Prototipe 0.1.0, Windows x64, Godot 4.8 stable, 13 Desember 2026. Jalankan [suit
 - [x] Saat mode foto atau menu jeda terbuka, tekan B untuk kembali tanpa mengubah status mesin. Tekan B lagi ketika berlayar untuk menyalakan atau mematikan mesin. *(test_recovery.gd dengan gamepad sintetis 0 dan 1)*
 - [ ] Nilai kenyamanan saat transisi di layar berponi dan dengan controller fisik. *(not proven: perlu uji lanjutan)*
 
-## Rencana uji kamera dan bentuk perahu
+## Kamera dan bentuk perahu
 
-- [ ] Dari buritan, zoom ke kemudi dan balik arah di tengah gerak saat kapal menanjak dan miring. Ulangi dengan kaca terlipat, tegak dan bergerak, serta kamera nyaman aktif dan nonaktif. Panel, bingkai dan atap tidak menembus kamera. *(belum diuji, menunggu D-008)*
-- [ ] Lempar kail dan putar perangkat antara portrait dan landscape saat menarik ikan. Periksa juga desktop. Pangkal joran tetap menempel pada kapal, tali bebas dari bingkai dan indikator tarikan terbaca. *(belum diuji, menunggu prototipe visual)*
-- [ ] Bandingkan kelas awal dan kapal lain dengan masukan serta laut yang sama sebelum dan sesudah perubahan. Periksa garis apung, respons belok, warna pilihan pemain dan instrumen tiap kapal. *(belum diuji, menunggu prototipe visual)*
+- [x] Pada enam kelas kapal, balik arah zoom, periksa posisi mata terhadap atap dan tempat duduk, lalu periksa kembali di kemudi. *(test_windshield.gd, kedua pengaturan kenyamanan, headless)*
+- [ ] Saat kapal menanjak dan miring, ulangi zoom dengan kaca terlipat, tegak dan bergerak. Periksa seluruh lintasan terhadap bingkai, atap dan panel. *(perlu verifikasi visual seluruh kombinasi)*
+- [ ] Putar perangkat antara portrait dan landscape saat menarik ikan. Periksa posisi joran, tali dan indikator tarikan. *(perlu uji di ponsel fisik)*
+- [ ] Bandingkan respons belok dan garis apung semua kelas dengan masukan dan gelombang identik. *(gambar armada mencakup enam kelas, perbandingan waktu frame hanya memakai kelas awal)*

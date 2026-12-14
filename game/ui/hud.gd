@@ -1,8 +1,8 @@
 class_name WheelHUD
 extends Control
 
-const PLATE := Color("082531df")
-const EDGE := Color("aed7ca5c")
+const PLATE := Color("061d29d7")
+const EDGE := Color("b7d8cb60")
 const DIR := ["U","TL","T","TG","S","BD","B","BL"]
 var app
 var regions := {}
@@ -185,7 +185,7 @@ func compute_layout() -> Dictionary:
 	act_region("nav", cbox)
 	var weather_fit := _fit_text(weather_txt, hud_w - 14., 12 if portrait else 14, 10, 0)
 	view.cbox = {
-		"rect": cbox, "heading": "%03d°  %s" % [bearing, compass],
+		"rect": cbox, "heading": "%03d°  %s" % [bearing, compass], "bearing": bearing,
 		"weather": weather_fit.text, "weather_fs": weather_fit.fs
 	}
 	var header_bottom := top + 59.
@@ -368,7 +368,16 @@ func _draw() -> void:
 	if not view.cbox.is_empty():
 		var c: Dictionary = view.cbox
 		var cbox: Rect2 = c.rect
-		Ink.rect(self, cbox, PLATE, 14, EDGE, 1)
+		Ink.rect(self, cbox, PLATE, 10, EDGE, 1)
+		# Moving five-degree ticks flank the fixed central bearing.
+		for index in range(-11,12):
+			var dx := (index*5-int(c.bearing)%5)*1.56
+			if absf(dx)<42. or absf(dx)>cbox.size.x*.5-9.:
+				continue
+			var x := cbox.get_center().x+dx
+			var major := (int(c.bearing)/5+index)%3==0
+			var top := cbox.position.y+(11. if major else 15.)
+			draw_line(Vector2(x,top),Vector2(x,cbox.position.y+21.),Ink.GOLD if major else Ink.DUST,1.)
 		Ink.text(self, Vector2(cbox.position.x, cbox.position.y + 17.), c.heading, 18, Ink.PAPER, 1, HORIZONTAL_ALIGNMENT_CENTER, cbox.size.x)
 		Ink.text(self, Vector2(cbox.position.x + 7., cbox.position.y + 40.), c.weather, int(c.weather_fs), Ink.MINT, 0, HORIZONTAL_ALIGNMENT_CENTER, cbox.size.x - 14.)
 	if not view.account.is_empty():
@@ -382,7 +391,9 @@ func _draw() -> void:
 		var box: Rect2 = t.rect
 		var cx := box.get_center().x
 		var ty: float = t.y
-		Ink.rect(self, box, PLATE, 17, EDGE, 1)
+		Ink.rect(self, box, PLATE, 12, EDGE, 1)
+		for s: float in [-1.,1.]:
+			draw_line(Vector2(cx+48.*s,ty-10.),Vector2(cx+48.*s,ty+10.),EDGE,1.)
 		Ink.text(self, Vector2(cx - 50., ty), t.speed, 19, Ink.PAPER, 1, HORIZONTAL_ALIGNMENT_CENTER, 100.)
 		for j in 2:
 			var x := cx - 119. if j == 0 else cx + 58.
@@ -400,8 +411,13 @@ func _draw() -> void:
 		var s: Dictionary = view.stick
 		var sc: Vector2 = s.center
 		var sr: float = s.radius
-		draw_circle(sc, sr, Color("09283395"))
+		draw_circle(sc, sr, Color("061b28ad"))
 		draw_arc(sc, sr, 0., TAU, 60, EDGE, 2., true)
+		for mark in 24:
+			if mark%6==0:
+				continue
+			var spoke := Vector2.UP.rotated(mark*TAU/24.)
+			draw_line(sc+spoke*(sr-8.),sc+spoke*(sr-4.),Color(Ink.PAPER,.46),1.,true)
 		for j in 4:
 			var u := Vector2.UP.rotated(j * PI / 2.)
 			draw_line(sc + u * 46., sc + u * 58., Ink.PAPER, 2., true)

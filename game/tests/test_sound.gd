@@ -15,6 +15,12 @@ func _initialize() -> void:
 	app.prefs.music = 0
 	await create_timer(.25).timeout
 	ok = ok and app.audio.effects.horn.playing
+	for clip in ["sweep","latch"]:
+		app.audio.play(clip)
+		await create_timer(.05).timeout
+		var player: AudioStreamPlayer = app.audio.effects[clip]
+		ok = ok and player.playing and not player.stream.loop
+	print("Windshield foley loaded and playing once: ",ok)
 	app.audio.stop_all()
 	await create_timer(.35).timeout
 	ok = ok and not piano.playing and not ocean.playing

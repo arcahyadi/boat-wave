@@ -20,7 +20,13 @@ func _initialize() -> void:
 	camera.look_at_from_position(Vector3(0,24,0),Vector3.ZERO,Vector3.FORWARD)
 	root.msaa_3d = Viewport.MSAA_DISABLED
 	var failed := false
-	for q in 3:
+	# Repeat the same resolutions and quality changes for a distant chart
+	# origin. The geometry remains near zero while the wave phases rebase.
+	for stage in 6:
+		var q := stage%3
+		if stage==3:
+			ocean.field.rebase(Vector2(8192.,-5120.))
+			print("Post-rebase samples")
 		ocean.set_quality(q)
 		for mode in 4:
 			var f := ocean.field

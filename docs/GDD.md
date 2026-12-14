@@ -1,6 +1,6 @@
 # Boat Wave — Game Design Document
 
-**Version:** 0.6 · **Updated:** 2026-12-13 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.7 · **Updated:** 2026-12-14 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 ## Ringkasan
 
@@ -51,7 +51,7 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 | Feature | Status | Scope | Summary | Docs |
 |---|---|---|---|---|
 | Laut | implemented | M1 | Gelombang tenang hingga ekstrem, buih, ombak raksasa langka | [design](features/ocean/design.md) |
-| Kapal | changed — code pending | M1 | Daya apung, mesin, kemudi, kamera dan pemulihan. Kaca lipat pada perahu awal | [design](features/boat/design.md) |
+| Kapal | implemented | M1 | Daya apung, mesin, kemudi, kamera dan pemulihan. Kaca lipat pada perahu awal | [design](features/boat/design.md) |
 | Langit dan cuaca | implemented | M2 | Sehari 40 menit, fase bulan, cerah, berawan, hujan, kabut, petir, badai dan laut hening | [design](features/weather/design.md) |
 | Perjalanan | implemented | M2 | Kayu, paus, peti, part, daratan sangat langka dan interaksi dari kapal | [design](features/exploration/design.md) |
 | Menu dan save | implemented | M3 | Dua mode, beberapa slot, pengaturan dan penyimpanan lokal | [design](features/saves/design.md) |
@@ -60,12 +60,12 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 | Ekonomi dan armada | implemented | M3–M4 | XP, USD, upgrade dan pembelian kapal dari motorboat sampai yacht | [design](features/fleet/design.md) |
 | Navigasi dan NPC | implemented | M4 | Radar sebagai minimap, autopilot, kapal NPC langka, barter atau jual beli dan misi opsional | [design](features/navigation/design.md) |
 | Bioma dan misteri | implemented | M4 | Tropis, laut dalam, kutub, sabuk badai, laut berkabut, bioluminesensi dan perairan misterius | [design](features/biomes/design.md) |
-| Suasana | changed — code pending | M4 | Radio, instrumen, kaca lipat dan wiper, lampu, klakson, getaran, mesin, mode foto dan HUD tersembunyi | [design](features/atmosphere/design.md) |
+| Suasana | implemented | M4 | Radio, instrumen, kaca lipat dan wiper, lampu, klakson, getaran, mesin, mode foto dan HUD tersembunyi | [design](features/atmosphere/design.md) |
 | Monetisasi | in progress | M5 | Iklan berhadiah dan pembelian opsional dengan pengujian offline | [design](features/commerce/design.md) |
 
 ## Milestones
 
-Prototipe 0.1.0 mencakup M1 sampai M4 dengan tampilan lama. Uji layanan dan perangkat M5 masih berlangsung. [Rencana prototipe visual](ROADMAP.md#prototipe-visual) menjelaskan cara menilai arah baru sebelum menerapkannya ke seluruh armada.
+Prototipe 0.1.0 mencakup M1 sampai M4. [Perbandingan visual](ROADMAP.md#prototipe-visual) mencakup laut, kapal, cuaca dan kamera. M5 berfokus pada pengalaman offline. Integrasi toko dan iklan ditunda.
 
 ## Decisions
 
@@ -87,6 +87,8 @@ Prototipe 0.1.0 mencakup M1 sampai M4 dengan tampilan lama. Uji layanan dan pera
 - Jurnal kapten sudah mencatat kejadian per slot. Statistik lintas slot, aurora dan gerhana tetap berupa ide tambahan.
 
 ## Change log
+
+**0.7 (2026-12-14)** — Prototipe visual offline dan kaca lipat dapat diuji. Versi game dan format slot tetap sama.
 
 **0.6 (2026-12-13)** — Arah visual baru dan kaca lipat pada perahu awal. Tahap perencanaan, versi game tetap 0.1.0.
 

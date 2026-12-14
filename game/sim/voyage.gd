@@ -38,7 +38,7 @@ func _init(seed_value := 1, creative := false) -> void:
 		"pose":[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.],"offset":[0.,0.],
 		"hours":0.,"start":16.4,"override":-1,"weather":[.64,0.,0.,.39],
 		"event":"","event_id":-1,"rogue":[0.,1.,0.,-1.],"day":1,"engine":true,"lamps":false,
-		"wipers":false,"guard":0.,"version":1,"photos":0,"supply":0.,"ad_claims":[]}
+		"wipers":false,"glass":false,"guard":0.,"version":1,"photos":0,"supply":0.,"ad_claims":[]}
 	note("Berangkat dari Laut Tropis.")
 
 func level() -> int:

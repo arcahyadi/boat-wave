@@ -26,6 +26,11 @@ func _initialize() -> void:
 	app.boat.linear_velocity = Vector3(0,0,-5.9)
 	Input.action_press("ahead")
 	match mode:
+		"helm":
+			app.camera.desired = 1.0
+			app.voyage.sky.force_day(23.2)
+			app.boat.set_lamps(true)
+			app.pressed("wipe")
 		"no_sea":
 			app.ocean.surface.visible = false
 		"no_sky":
@@ -54,11 +59,13 @@ func _initialize() -> void:
 		last = now
 	samples.sort()
 	var avg: float = samples.reduce(func(a,b):return a+b,0.)/SAMPLES
-	print("BENCH %s %s q%d mean=%.2f p95=%.2f cpu_render=%.2f gpu=%.2f draw=%d tris=%d" % [
+	print("BENCH %s %s q%d mean=%.2f p95=%.2f cpu_render=%.2f gpu=%.2f draw=%d tris=%d static_MiB=%.1f video_MiB=%.1f" % [
 		mode,root.size,app.prefs.quality,avg,samples[floori(.95*SAMPLES)],
 		cpu.reduce(func(a,b):return a+b,0.)/SAMPLES, gpu.reduce(func(a,b):return a+b,0.)/SAMPLES,
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+		OS.get_static_memory_usage()/1048576.0,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0])
 	app.queue_free()
 	await process_frame
 	quit()

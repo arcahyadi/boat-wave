@@ -30,7 +30,7 @@ func configure(command: String, label: String, sub := "", ico := "", right := ""
 
 func _draw() -> void:
 	var hot := (is_hovered() or has_focus()) and not disabled
-	var fill := Color("153d49") if not menu else Color("0a2933da")
+	var fill := Color("123443") if not menu else Color("071e2cdd")
 	if hot:
 		fill = Color("255464")
 	if gold:
@@ -46,7 +46,9 @@ func _draw() -> void:
 		hint = primary
 		fill = Color("122e3bca")
 	var box := Rect2(Vector2.ZERO,size)
-	Ink.rect(self,box,fill,9,edge,2 if hot else 1)
+	Ink.rect(self,box,fill,8,edge,2 if hot else 1)
+	if not disabled and not button_pressed:
+		draw_line(Vector2(10,2),Vector2(size.x-10,2),Color(Ink.PAPER,.28 if gold else .075),1.)
 	var mid := size.y*.5
 	var left := 17.
 	if not glyph.is_empty():
