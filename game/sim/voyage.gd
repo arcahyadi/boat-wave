@@ -439,15 +439,22 @@ func mission() -> void:
 		_log("sim.log.mission",[int(d.job)])
 	updated.emit()
 
+static func hull_percent(value: float) -> int:
+	if is_nan(value):
+		return 0
+	return roundi(clampf(value,0.,100.))
+
 func hit(amount: float) -> void:
 	if d.creative or guard>0. or sinking:
 		return
+	var before: int = hull_percent(float(d.hull))
 	var harm: float = amount/(1.+rank("hull")*.48+d.tier*.12)
 	d.hull = maxf(.0,d.hull-harm)
 	d.motor = maxf(.0,d.motor-harm*.54)
 	d.water = minf(100.,d.water+harm*.64)
-	if harm>3.:
-		notice.emit(Catalog.safe_format(L10n.t("sim.notice.impact"),[ceili(harm)]))
+	var shown_loss: int = before-hull_percent(float(d.hull))
+	if harm>3. and shown_loss>0:
+		notice.emit(Catalog.safe_format(L10n.t("sim.notice.impact"),[shown_loss]))
 
 func recover(boat: Skiff) -> void:
 	if guard>0.:

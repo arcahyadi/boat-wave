@@ -54,6 +54,8 @@ func _collect_items(view: Dictionary) -> Array:
 		items.append({"name": "radar", "rect": view.radar.rect})
 	if not view.stick.is_empty():
 		items.append({"name": "stick", "rect": view.stick.rect})
+	if not view.radio.is_empty():
+		items.append({"name": "radio", "rect": view.radio.rect})
 	if not view.hints.is_empty():
 		items.append({"name": "hints", "rect": view.hints.rect})
 	if not view.fish.is_empty():
@@ -121,6 +123,16 @@ func _verify_view(tag: String, view: Dictionary) -> Array:
 		if hw > hr.size.x - 16.:
 			text_ok = false
 			printerr("FAIL ", tag, " hints overflow w=", hw, " rect=", hr.size.x)
+	if not view.radio.is_empty():
+		var rr: Rect2 = view.radio.rect
+		var rw: float = Ink.font(1).get_string_size(str(view.radio.text), HORIZONTAL_ALIGNMENT_LEFT, -1., int(view.radio.fs)).x
+		var rmax: float = float(view.radio.text_w)
+		if rw > rmax + .5 or rmax > rr.size.x - 10. or str(view.radio.text).is_empty():
+			text_ok = false
+			printerr("FAIL ", tag, " radio text overflow w=", rw, " max=", rmax, " rect=", rr.size.x)
+		if rr.size.x < 44. or rr.size.y < 44. or str(view.radio.get("label", "")).is_empty():
+			text_ok = false
+			printerr("FAIL ", tag, " radio accessibility rect=", rr, " label=", view.radio.get("label", ""))
 	check(enclosed_ok, tag + " inside safe")
 	check(overlap_ok, tag + " no overlaps")
 	check(text_ok, tag + " text fits")
@@ -149,6 +161,8 @@ func _run_suite() -> bool:
 
 	# 2. Sweep portrait, tall, tablet, landscape, ultrawide, square & safe-area cutouts across notice states.
 	var configs: Array = [
+		{"name": "port-320x568", "wh": Vector2i(320, 568), "touch": true, "insets": [0., 0., 0., 0.]},
+		{"name": "port-320w-safe", "wh": Vector2i(320, 568), "touch": true, "insets": [50., 28., 50., 20.]},
 		{"name": "port-540x960", "wh": Vector2i(540, 960), "touch": true, "insets": [0., 0., 0., 0.]},
 		{"name": "port-540x960-safe", "wh": Vector2i(540, 960), "touch": true, "insets": [0., 32., 0., 24.]},
 		{"name": "port-540x960-tight", "wh": Vector2i(540, 960), "touch": true, "insets": [0., 70., 0., 56.]},
@@ -517,5 +531,180 @@ func _run_suite() -> bool:
 	app.hud.tap(24, nl_sc, false)
 	check(app.hud.stick_id == -42 and app.controls.virtual.is_zero_approx(), "narrow landscape touch stick releases")
 	v.d.metres = 0.
+	app.hud.release()
+
+	# 6. Touch radio control: actions, notices, modes, narrow 320px phones, all 8 locales, accessibility & hull_percent.
+	var saved_locale: String = L10n.current
+	v.d.water = 0.
+	v.d.food = 100.
+	v.d.drink = 100.
+	v.d.energy = 100.
+	v.d.fuel = 100.
+	v.d.motor = 100.
+	v.field.rogue_time = -1.
+	v.fishing = ""
+	b.engine = true
+	v.pilot = false
+	app.world.nearest = {}
+	app.hud.toast_time = 0.
+	app.hud.toast = ""
+	v.sky.override_state = -1
+	v.sky.state = 6
+	v.sky.upcoming = 6
+	v.sky.event = ""
+
+	# Touch radio off & forecast/mystery action dispatch across portrait, narrow 320px and landscape.
+	var radio_views: Array = [
+		{"name": "touch-radio-port-420", "wh": Vector2i(540, 960), "insets": [0., 28., 0., 20.]},
+		{"name": "touch-radio-port-320", "wh": Vector2i(320, 568), "insets": [50., 28., 50., 20.]},
+		{"name": "touch-radio-port-320x480", "wh": Vector2i(320, 568), "insets": [50., 130., 50., 135.]},
+		{"name": "touch-radio-land-620", "wh": Vector2i(800, 675), "insets": [90., 20., 90., 25.]},
+		{"name": "touch-radio-land-wide", "wh": Vector2i(920, 430), "insets": [56., 10., 56., 24.]},
+	]
+	app.prefs.touch = true
+	for rcfg: Dictionary in radio_views:
+		var rname: String = rcfg.name
+		var rwh: Vector2i = rcfg.wh
+		var rins: Array = rcfg.insets
+		await _apply_view(rwh, float(rins[0]), float(rins[1]), float(rins[2]), float(rins[3]))
+		app.prefs.music = 0
+		v.sky.event = ""
+		var off_view: Dictionary = app.hud.compute_layout()
+		_verify_view(rname + "/off", off_view)
+		check(not off_view.radio.is_empty(), rname + " shows touch radio when off")
+		if not off_view.radio.is_empty():
+			var off_rect: Rect2 = off_view.radio.rect
+			var stick_rbox: Rect2 = off_view.stick.rect
+			check(not bool(off_view.radio.active) and str(off_view.radio.station) == Catalog.RADIO[0], rname + " displays localized radio off")
+			check(off_rect.position.x >= stick_rbox.end.x + 7. and off_rect.size.x >= 44. and off_rect.size.y >= 44., rname + " radio sits next to stick with accessible target")
+			var r_regs: Array = app.hud.regions.get("radio", [])
+			check(r_regs.size() == 1, rname + " registers single radio hit region when off")
+			if r_regs.size() == 1:
+				var r0: Rect2 = r_regs[0]
+				check(r0 == off_rect, rname + " radio hit region matches layout rect")
+			app.hud.tap(31, off_rect.get_center(), true)
+			check(app.page == "radio", rname + " tapping radio control opens radio page")
+			app.ui.show_page("", false)
+			app.hud.compute_layout()
+			var r_sc: Vector2 = app.hud.stick_center
+			app.hud.tap(32, r_sc + Vector2(0., -36.), true)
+			check(app.hud.stick_id == 32 and app.page == "", rname + " stick steering stays clear of radio hit area")
+			app.hud.tap(32, r_sc, false)
+		app.prefs.music = 5
+		v.sky.event = ""
+		var fc_view: Dictionary = app.hud.compute_layout()
+		_verify_view(rname + "/forecast", fc_view)
+		var fc_regs: Array = app.hud.regions.get("radio", [])
+		check(not fc_view.radio.is_empty() and bool(fc_view.radio.active) and fc_regs.size() == 2, rname + " preserves forecast notice alongside touch radio")
+		if fc_regs.size() == 2:
+			var fc_ctl: Rect2 = fc_regs[0]
+			var fc_bar: Rect2 = fc_regs[1]
+			check(not fc_ctl.intersects(fc_bar), rname + " touch radio and forecast bar do not overlap")
+			app.hud.tap(33, fc_ctl.get_center(), true)
+			check(app.page == "radio", rname + " touch radio opens radio during forecast")
+			app.ui.show_page("", false)
+			app.hud.compute_layout()
+			app.hud.tap(33, fc_bar.get_center(), true)
+			check(app.page == "radio", rname + " forecast banner still opens radio")
+			app.ui.show_page("", false)
+		app.prefs.music = 6
+		v.sky.event = "signal"
+		var mys_view: Dictionary = app.hud.compute_layout()
+		_verify_view(rname + "/mystery", mys_view)
+		var mys_regs: Array = app.hud.regions.get("radio", [])
+		check(not mys_view.radio.is_empty() and mys_regs.size() == 2, rname + " preserves mystery notice alongside touch radio")
+
+	# Clean, photo, menu and desktop modes respect touch radio visibility.
+	await _apply_view(Vector2i(540, 960))
+	app.prefs.touch = true
+	app.prefs.music = 2
+	v.sky.event = ""
+	app.hud.clean_mode = true
+	var clean_v: Dictionary = app.hud.compute_layout()
+	check(clean_v.mode == "clean" and clean_v.radio.is_empty() and not app.hud.regions.has("radio"), "clean mode hides touch radio")
+	app.hud.clean_mode = false
+	app.hud.photo = true
+	var photo_v: Dictionary = app.hud.compute_layout()
+	check(photo_v.mode == "photo" and photo_v.radio.is_empty() and not app.hud.regions.has("radio"), "photo mode hides touch radio")
+	app.hud.photo = false
+	app.ui.show_page("pause", false)
+	var pause_v: Dictionary = app.hud.compute_layout()
+	check(pause_v.mode == "menu" and pause_v.radio.is_empty() and not app.hud.regions.has("radio"), "menu mode hides touch radio")
+	app.ui.show_page("", false)
+	app.prefs.touch = false
+	await _apply_view(Vector2i(1280, 720))
+	var desk_v: Dictionary = app.hud.compute_layout()
+	var desk_items := _verify_view("desk-radio-preserved", desk_v)
+	check(desk_v.radio.is_empty() and not _find_item(desk_items, "btn:radio").is_empty(), "desktop keeps standard radio button and hides touch radio strip")
+
+	# All 8 locales x all 7 stations fit cleanly on 320px portrait, 420px portrait, 620px landscape and wide landscape.
+	app.prefs.touch = true
+	var locale_views: Array = [
+		{"name": "p320", "wh": Vector2i(320, 568), "insets": [50., 28., 50., 20.]},
+		{"name": "p420", "wh": Vector2i(540, 960), "insets": [0., 28., 0., 20.]},
+		{"name": "l620", "wh": Vector2i(800, 675), "insets": [90., 20., 90., 25.]},
+		{"name": "l920", "wh": Vector2i(920, 430), "insets": [56., 10., 56., 24.]},
+	]
+	for code: String in L10n.CODES:
+		L10n.apply(code)
+		var stations: Array[String] = Catalog.RADIO
+		var loc_ok := true
+		for lv: Dictionary in locale_views:
+			var lwh: Vector2i = lv.wh
+			var lins: Array = lv.insets
+			await _apply_view(lwh, float(lins[0]), float(lins[1]), float(lins[2]), float(lins[3]))
+			for st: int in stations.size():
+				app.prefs.music = st
+				v.sky.event = "signal" if st == 6 else ""
+				var lview: Dictionary = app.hud.compute_layout()
+				if lview.radio.is_empty():
+					loc_ok = false
+					printerr("FAIL locale ", code, " ", lv.name, " st=", st, " missing radio")
+					continue
+				var lrr: Rect2 = lview.radio.rect
+				var ltext: String = str(lview.radio.text)
+				var llabel: String = str(lview.radio.get("label", ""))
+				var ltw: float = Ink.font(1).get_string_size(ltext, HORIZONTAL_ALIGNMENT_LEFT, -1., int(lview.radio.fs)).x
+				var lmax: float = float(lview.radio.text_w)
+				var lsafe: Rect2 = lview.safe
+				var litems := _collect_items(lview)
+				if not lsafe.grow(1.5).encloses(lrr) or lrr.size.x < 44. or lrr.size.y < 44.:
+					loc_ok = false
+					printerr("FAIL locale ", code, " ", lv.name, " st=", st, " bad radio rect=", lrr, " safe=", lsafe)
+				if ltext.is_empty() or ltw > lmax + .5 or lmax > lrr.size.x - 10. or str(lview.radio.station) != stations[st]:
+					loc_ok = false
+					printerr("FAIL locale ", code, " ", lv.name, " st=", st, " text=", ltext, " w=", ltw, " max=", lmax)
+				if not llabel.contains(L10n.t("hud.btn.radio")) or not llabel.contains(stations[st]):
+					loc_ok = false
+					printerr("FAIL locale ", code, " ", lv.name, " st=", st, " a11y label=", llabel)
+				for idx_a: int in litems.size():
+					var item_a: Dictionary = litems[idx_a]
+					var ra_l: Rect2 = item_a.rect
+					for idx_b: int in range(idx_a + 1, litems.size()):
+						var item_b: Dictionary = litems[idx_b]
+						var rb_l: Rect2 = item_b.rect
+						if ra_l.grow(-.5).intersects(rb_l):
+							loc_ok = false
+							printerr("FAIL locale ", code, " ", lv.name, " st=", st, " overlap ", item_a.name, " vs ", item_b.name)
+		check(loc_ok, "locale " + code + " all 7 stations fit cleanly across 320px portrait & landscape")
+	L10n.apply(saved_locale)
+	v.sky.event = ""
+
+	# Hull display percentage uses Voyage.hull_percent while strip keeps raw continuous ratio.
+	var hull_samples: Array[float] = [100.0, 99.6, 99.4, 50.5, 22.0, 0.4, 0.0]
+	var hull_ok := true
+	for h_val: float in hull_samples:
+		v.d.hull = h_val
+		var hview: Dictionary = app.hud.compute_layout()
+		var htel: Dictionary = hview.telemetry
+		var got_pct: int = int(htel.get("hull_pct", -1))
+		var exp_pct: int = Voyage.hull_percent(h_val)
+		var got_ratio: float = float(htel.get("hull", -1.))
+		var exp_ratio: float = clampf(h_val * .01, 0., 1.)
+		if got_pct != exp_pct or not is_equal_approx(got_ratio, exp_ratio):
+			hull_ok = false
+			printerr("FAIL hull_percent raw=", h_val, " got_pct=", got_pct, " exp_pct=", exp_pct, " ratio=", got_ratio)
+	check(hull_ok, "telemetry hull_pct matches Voyage.hull_percent while hull keeps continuous ratio")
+	v.d.hull = 100.
 	app.hud.release()
 	return true

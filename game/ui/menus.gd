@@ -532,7 +532,7 @@ func economy_rows(d: Dictionary) -> void:
 				var sub: String = "" if paint else L10n.t("menu.fleet.spec") % [6.0 * Skiff.LENGTH_SCALE[i], 100 + i * 14 + 45 * v.rank("tank")]
 				row("select:%d" % i, Catalog.COLORS[i] if paint else Catalog.TIER[i], sub, "vessel", price, false, current)
 		"hold":
-			note(L10n.t("menu.hold.boat_state") % [int(d.hull), int(d.motor), int(d.water)], Ink.PAPER)
+			note(L10n.t("menu.hold.boat_state") % [Voyage.hull_percent(float(d.hull)), int(d.motor), int(d.water)], Ink.PAPER)
 			note(L10n.t("menu.hold.crew_state") % [int(d.food), int(d.drink), int(d.energy), float(d.temp)])
 			row("item:eat", L10n.t("menu.hold.eat"), L10n.t("menu.hold.eat_sub"), "fish", "%d" % int(d["catch"].size() + int(d.rations)))
 			row("item:drink", L10n.t("menu.hold.drink"), "", "", L10n.t("menu.hold.bottles") % int(d.bottles))

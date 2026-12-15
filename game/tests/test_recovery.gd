@@ -95,6 +95,10 @@ func send_key_instant(key: Key, down := true) -> void:
 	ev.pressed = down
 	Input.parse_input_event(ev)
 
+func send_go_back() -> void:
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await frames(3)
+
 func list_notes() -> String:
 	if not is_instance_valid(app.ui.list):
 		return ""
@@ -133,12 +137,15 @@ func remove_if_exists(path: String) -> void:
 
 func _initialize() -> void:
 	await process_frame
+	check(not bool(ProjectSettings.get_setting("application/config/quit_on_go_back", true)), "project setting disables quit_on_go_back")
+	check(not quit_on_go_back, "SceneTree boots with quit_on_go_back false")
 	var base_dir := ProjectSettings.globalize_path("res://../.tools/qa/recovery-" + str(Time.get_ticks_usec()))
 	flaky = FlakyStore.new(base_dir)
 	app = load("res://main.tscn").instantiate()
 	app.saves = flaky
 	root.add_child(app)
 	await frames(4)
+	check(not quit_on_go_back and not auto_accept_quit, "initialized app keeps quit_on_go_back and auto_accept_quit false")
 	provider = FakeProvider.new()
 	app.harbor.install(provider)
 	app.harbor._mobile = true
@@ -153,6 +160,11 @@ func _initialize() -> void:
 func run_all() -> bool:
 	# 1. Reset pending transaction on returning to title and reject late callbacks.
 	check(app.page == "title", "boot title")
+	quit_calls = 0
+	app._quit_callback = _on_test_quit
+	await send_go_back()
+	check(app.page == "title" and not app.playing and not app.quitting and app.initialized and quit_calls == 0, "WM_GO_BACK_REQUEST on title does not quit")
+	app._quit_callback = Callable()
 	await choose("new")
 	await choose("mode:survival")
 	await choose("start:1")
@@ -472,6 +484,70 @@ func run_all() -> bool:
 	await tap_pad(JOY_BUTTON_B, 1)
 	check(app.page == "" and not paused and app.boat.engine, "gamepad B closes pause without toggling engine")
 
+	# 5b. Android Back pauses/resumes sailing, steps nested menus, handles hidden HUD/photo/save_fail without quitting.
+	quit_calls = 0
+	app._quit_callback = _on_test_quit
+	var prev_touch: bool = bool(app.prefs.touch)
+	app.prefs.touch = true
+	app.hud.toast_time = 0.0
+	app.hud.toast = ""
+	app.world.nearest = {}
+	app.hud.compute_layout()
+	var sc: Vector2 = app.hud.stick_center
+	var hud_safe: Rect2 = app.hud.safe
+	var open_water: Vector2 = Vector2(hud_safe.end.x - 140.0, hud_safe.get_center().y)
+	app.hud.tap(31, sc + Vector2(0.0, -40.0), true)
+	app.hud.tap(32, open_water, true)
+	app.boat.command = Vector2(0.4, 0.9)
+	check(app.hud.stick_id == 31 and not app.controls.virtual.is_zero_approx() and not app.hud.view_touches.is_empty(), "active touch input armed before WM_GO_BACK_REQUEST")
+	await send_go_back()
+	check(app.page == "pause" and app.ui.active_page == "pause" and app.ui.visible and paused and not app.quitting and app.initialized and quit_calls == 0, "first WM_GO_BACK_REQUEST pauses sailing without quitting")
+	check(app.hud.stick_id == -42 and app.hud.view_touches.is_empty() and app.controls.virtual.is_zero_approx() and app.boat.command.is_zero_approx(), "WM_GO_BACK_REQUEST releases touch and boat input on pause")
+	await send_go_back()
+	check(app.page == "" and app.ui.active_page == "" and not app.ui.visible and not paused and app.playing and not app.quitting and quit_calls == 0, "second WM_GO_BACK_REQUEST resumes sailing without quitting")
+
+	await send_go_back()
+	check(app.page == "pause" and paused, "WM_GO_BACK_REQUEST reopens pause for nested menu check")
+	await choose("settings")
+	check(app.page == "settings" and paused, "entered settings from pause")
+	await choose("language")
+	check(app.page == "language" and paused, "entered nested language from settings")
+	await send_go_back()
+	check(app.page == "settings" and paused and not app.quitting and quit_calls == 0, "WM_GO_BACK_REQUEST steps back from language to settings")
+	await send_go_back()
+	check(app.page == "pause" and paused and not app.quitting and quit_calls == 0, "WM_GO_BACK_REQUEST steps back from settings to pause")
+	await send_go_back()
+	check(app.page == "" and not paused and app.playing and not app.quitting and quit_calls == 0, "WM_GO_BACK_REQUEST exits pause back to sailing")
+
+	await tap(KEY_TAB)
+	app.hud.compute_layout()
+	check(app.hud.clean_mode and app.page == "" and not paused, "Tab enables hidden HUD while sailing")
+	app.hud.tap(33, open_water, true)
+	app.boat.command = Vector2(-0.5, 0.8)
+	check(not app.hud.view_touches.is_empty(), "hidden HUD touch drag armed before WM_GO_BACK_REQUEST")
+	await send_go_back()
+	check(app.page == "pause" and paused and not app.hud.clean_mode and not app.quitting and quit_calls == 0, "WM_GO_BACK_REQUEST from hidden HUD pauses and restores HUD without quitting")
+	check(app.hud.stick_id == -42 and app.hud.view_touches.is_empty() and app.controls.virtual.is_zero_approx() and app.boat.command.is_zero_approx(), "WM_GO_BACK_REQUEST from hidden HUD releases input")
+	await send_go_back()
+	check(app.page == "" and not paused and not app.hud.clean_mode and not app.quitting and quit_calls == 0, "second WM_GO_BACK_REQUEST after hidden HUD pause resumes sailing")
+
+	app.pressed("photo")
+	await frames(3)
+	check(app.hud.photo and app.page == "" and paused, "photo mode active before WM_GO_BACK_REQUEST")
+	await send_go_back()
+	check(not app.hud.photo and app.page == "" and not paused and not app.quitting and quit_calls == 0, "WM_GO_BACK_REQUEST exits photo mode without quitting")
+
+	flaky.fail_slot_writes = 1
+	await tap(KEY_F5)
+	await frames(3)
+	check(app.page == "save_fail" and app.save_failed_action == "save" and paused, "save_fail active before WM_GO_BACK_REQUEST")
+	await send_go_back()
+	check(app.page == "" and app.save_failed_action == "" and app.save_failed_reason == "" and not paused and not app.quitting and quit_calls == 0, "WM_GO_BACK_REQUEST dismisses save_fail without quitting")
+	check(app.save_game(false), "save succeeds after WM_GO_BACK_REQUEST clears save_fail")
+
+	app.prefs.touch = prev_touch
+	app._quit_callback = Callable()
+
 	# 6. Layout sweep for save_fail across portrait, landscape, tablet, square, and ultrawide viewports.
 	for action: String in ["save", "leave", "quit"]:
 		app.save_failed_action = action
@@ -555,6 +631,7 @@ func run_all() -> bool:
 	app._resize()
 	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	app.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	send_key_instant(KEY_ESCAPE, true)
 	send_key_instant(KEY_ESCAPE, false)
 	send_key_instant(KEY_E, true)
@@ -580,8 +657,10 @@ func run_all() -> bool:
 	flaky.fail_profile_writes = 0
 	app = load("res://main.tscn").instantiate()
 	app.saves = flaky
+	quit_on_go_back = true
 	root.add_child(app)
 	await frames(4)
+	check(not quit_on_go_back, "app _ready enforces quit_on_go_back false")
 	provider = FakeProvider.new()
 	app.harbor.install(provider)
 	app.harbor._mobile = true

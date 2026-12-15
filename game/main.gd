@@ -44,6 +44,7 @@ func _ready() -> void:
 	prefs = saves.settings()
 	L10n.apply(String(prefs.get("language","auto")))
 	get_tree().auto_accept_quit = false
+	get_tree().quit_on_go_back = false
 	ocean.quality = prefs.quality
 	add_child(ocean)
 	add_child(audio)
@@ -122,6 +123,8 @@ func set_pause(screen: String) -> void:
 	get_tree().paused = page!="" or hud.photo
 	if not playing:
 		get_tree().paused = true
+	if get_tree().paused:
+		boat.command = Vector2.ZERO
 	if page!="":
 		hud.clean_mode = false
 
@@ -452,9 +455,7 @@ func _back() -> void:
 		ui.back()
 	elif hud.photo:
 		pressed("photo")
-	elif hud.clean_mode:
-		hud.clean_mode = false
-	else:
+	elif playing:
 		ui.show_page("pause")
 
 func _input(event: InputEvent) -> void:

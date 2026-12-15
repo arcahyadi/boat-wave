@@ -81,6 +81,71 @@ func _add_button(buttons: Array, id: String, center_pos: Vector2, ico: String, h
 	buttons.append({"id": id, "center": center_pos, "rect": r, "ico": ico, "highlight": highlight, "label": _button_label(id)})
 	return r
 
+func _radio_station() -> String:
+	var stations: Array[String] = Catalog.RADIO
+	if stations.is_empty():
+		return ""
+	var idx: int = clampi(int(app.prefs.get("music", 0)), 0, stations.size() - 1)
+	return stations[idx]
+
+func _make_touch_radio(stick_rect: Rect2, max_end_x: float, base_y: float, portrait: bool) -> Dictionary:
+	var span: float = max_end_x - stick_rect.end.x
+	var gap_l: float = 18. if span >= 165. else (12. if span >= 130. else 8.)
+	var gap_r: float = 10. if portrait and span >= 130. else 8.
+	var lane_l: float = stick_rect.end.x + gap_l
+	var lane_r: float = max_end_x - gap_r
+	var max_w: float = minf(212., lane_r - lane_l)
+	if max_w < 48.:
+		return {}
+	var station: String = _radio_station()
+	var stations_n: int = Catalog.RADIO.size()
+	var music_idx: int = clampi(int(app.prefs.get("music", 0)), 0, maxi(0, stations_n - 1))
+	var active: bool = music_idx > 0
+	var compact: bool = max_w < 126.
+	var r: Rect2
+	var icon_pos: Vector2
+	var icon_size: float
+	var text_pos: Vector2
+	var text_w: float
+	var divider_x: float = -1.
+	var fit: Dictionary
+	if compact:
+		var h: float = 54.
+		var pad: float = 12.
+		fit = _fit_text(station, max_w - pad, 12, 10, 1)
+		var w: float = clampf(float(fit.width) + 14., minf(72., max_w), max_w)
+		var rx: float = (lane_l + lane_r - w) * .5 if portrait else lane_l
+		var ry: float = base_y - h * .5 if portrait else base_y - h
+		r = Rect2(rx, ry, w, h)
+		icon_pos = Vector2(r.get_center().x, r.position.y + 17.)
+		icon_size = 18.
+		text_w = w - pad
+		text_pos = Vector2(r.position.x + pad * .5, r.position.y + 40.)
+	else:
+		var h: float = 48.
+		var lead: float = 37.
+		var tail: float = 10.
+		fit = _fit_text(station, max_w - lead - tail, 13, 10, 1)
+		var w: float = clampf(float(fit.width) + lead + tail, minf(96., max_w), max_w)
+		var ry: float = base_y - h * .5 if portrait else base_y - h
+		r = Rect2(lane_l, ry, w, h)
+		icon_pos = Vector2(r.position.x + 18., r.get_center().y + 1.)
+		icon_size = 19.
+		divider_x = r.position.x + 31.
+		text_w = w - lead - tail
+		text_pos = Vector2(r.position.x + lead, r.get_center().y)
+	act_region("radio", r)
+	var a11y: String = _button_label("radio")
+	if not station.is_empty():
+		a11y = a11y + ": " + station
+	return {
+		"id": "radio", "rect": r, "icon": icon_pos, "icon_size": icon_size,
+		"text_pos": text_pos, "text_w": text_w,
+		"compact": compact, "divider_x": divider_x,
+		"text": str(fit.text), "station": station, "fs": int(fit.fs),
+		"active": active, "label": a11y
+	}
+
 func strip(p: Vector2, w: float, value: float, color: Color) -> void:
 	draw_rect(Rect2(p, Vector2(w, 4.)), Color("54737b"))
 	draw_rect(Rect2(p, Vector2(w * clampf(value, 0., 1.), 4.)), color)
@@ -176,7 +241,7 @@ func compute_layout() -> Dictionary:
 		"safe": safe, "portrait": portrait, "mode": "hidden",
 		"buttons": buttons, "bars": bars,
 		"cbox": {}, "account": {}, "telemetry": {}, "radar": {},
-		"stick": {}, "hints": {}, "fish": {}, "sighting": {}
+		"stick": {}, "radio": {}, "hints": {}, "fish": {}, "sighting": {}
 	}
 	if app.capturing or not safe.has_area():
 		return view
@@ -246,27 +311,38 @@ func compute_layout() -> Dictionary:
 		bars.append(biome_bar)
 	var y := bottom - 31. if not portrait else bottom - (174. if touch else 105.)
 	var box_w := minf(266., right - left)
-	var box := Rect2(center.x - box_w * .5, y - 27., box_w, 54.)
-	act_region("nav", box)
-	var speed_txt: String = L10n.t("hud.speed.knots") % (b.speed * 1.94384)
-	var speed_fit := _fit_text(speed_txt, 90., 19, 12, 1)
-	view.telemetry = {
-		"rect": box, "y": y, "speed": speed_fit.text, "speed_fs": speed_fit.fs,
-		"fuel": clampf(float(d.fuel) / float(v.max_fuel()), 0., 1.),
-		"hull": clampf(float(d.hull) * .01, 0., 1.)
-	}
+	var box_x := center.x - box_w * .5
 	var stick_rect := Rect2()
 	var engine_rect := Rect2()
 	var hints_rect := Rect2()
 	if touch:
 		var stick_r := 66.
-		var control_x := clampf(center.x - 48., left + stick_r, right - stick_r - 70.) if portrait else left + 78.
-		stick_center = Vector2(control_x, bottom - 67.)
+		var pad_x := clampf((right - left - 330.) * .14, 0., 22.) if portrait else clampf((right - left - 600.) * .15, 0., 12.)
+		stick_center = Vector2(left + stick_r + pad_x, bottom - 67.)
 		stick_rect = Rect2(stick_center - Vector2(stick_r, stick_r), Vector2(stick_r * 2., stick_r * 2.))
 		view.stick = {"center": stick_center, "radius": stick_r, "rect": stick_rect}
 		_add_button(buttons, "cast", Vector2(right - 33., bottom - 47.), "fish", true)
 		engine_rect = _add_button(buttons, "engine", Vector2(right - 33., bottom - 108.), "engine", b.engine)
-	else:
+		var radio_limit: float = right - 57. if portrait else right - 65. - box_w
+		var radio_base_y: float = bottom - 47. if portrait else bottom - 4.
+		var radio_view: Dictionary = _make_touch_radio(stick_rect, radio_limit, radio_base_y, portrait)
+		if not radio_view.is_empty():
+			view.radio = radio_view
+			if not portrait:
+				var radio_rect: Rect2 = radio_view.rect
+				box_x = maxf(box_x, radio_rect.end.x + 8.)
+	var box := Rect2(box_x, y - 27., box_w, 54.)
+	act_region("nav", box)
+	var speed_txt: String = L10n.t("hud.speed.knots") % (b.speed * 1.94384)
+	var speed_fit := _fit_text(speed_txt, 90., 19, 12, 1)
+	var hull_raw: float = float(d.hull)
+	view.telemetry = {
+		"rect": box, "y": y, "speed": speed_fit.text, "speed_fs": speed_fit.fs,
+		"fuel": clampf(float(d.fuel) / float(v.max_fuel()), 0., 1.),
+		"hull": clampf(hull_raw * .01, 0., 1.),
+		"hull_pct": Voyage.hull_percent(hull_raw)
+	}
+	if not touch:
 		_add_button(buttons, "cast", Vector2(right - 24., bottom - 24.), "fish")
 		_add_button(buttons, "radio", Vector2(right - 80., bottom - 24.), "radio", app.prefs.music > 0)
 		var hints: String = L10n.t("hud.hints.gamepad") if app.controls.pad else L10n.t("hud.hints.keyboard")
@@ -439,9 +515,10 @@ func _draw() -> void:
 		for j in 2:
 			var x := cx - 119. if j == 0 else cx + 58.
 			var value: float = t.fuel if j == 0 else t.hull
+			var pct: int = roundi(value * 100.) if j == 0 else int(t.get("hull_pct", roundi(value * 100.)))
 			var color := Ink.RED if value < .22 else (Ink.GOLD if j == 0 else Ink.MINT)
 			Ink.icon(self, "fuel" if j == 0 else "hull", Vector2(x + 9., ty - 5.), 17., color)
-			Ink.text(self, Vector2(x + 22., ty - 5.), "%d%%" % roundi(value * 100.), 13, Ink.PAPER, 1)
+			Ink.text(self, Vector2(x + 22., ty - 5.), "%d%%" % pct, 13, Ink.PAPER, 1)
 			strip(Vector2(x, ty + 9.), 61., value, color)
 	if not view.hints.is_empty():
 		var h: Dictionary = view.hints
@@ -464,6 +541,19 @@ func _draw() -> void:
 			draw_line(sc + u * 46., sc + u * 58., Ink.PAPER, 2., true)
 		draw_circle(sc + app.controls.virtual * 39., 24., Ink.MINT)
 		Ink.icon(self, "anchor", sc + app.controls.virtual * 39., 25., Ink.NAVY)
+	if not view.radio.is_empty():
+		var rdio: Dictionary = view.radio
+		var rr: Rect2 = rdio.rect
+		var active_radio: bool = bool(rdio.active)
+		var icon_pos: Vector2 = rdio.icon
+		var text_pos: Vector2 = rdio.text_pos
+		var text_align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER if bool(rdio.compact) else HORIZONTAL_ALIGNMENT_LEFT
+		Ink.rect(self, rr, PLATE, 12, Color(Ink.GOLD, .65) if active_radio else EDGE, 1)
+		Ink.icon(self, "radio", icon_pos, float(rdio.icon_size), Ink.GOLD if active_radio else Ink.DUST)
+		var div_x: float = float(rdio.divider_x)
+		if div_x >= 0.:
+			draw_line(Vector2(div_x, rr.position.y + 11.), Vector2(div_x, rr.end.y - 11.), EDGE, 1.)
+		Ink.text(self, text_pos, str(rdio.text), int(rdio.fs), Ink.PAPER if active_radio else Ink.DUST, 1, text_align, float(rdio.text_w))
 	for btn: Dictionary in view.buttons:
 		var r: Rect2 = btn.rect
 		var hi: bool = btn.highlight
