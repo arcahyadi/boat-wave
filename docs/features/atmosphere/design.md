@@ -1,10 +1,14 @@
 # Suasana
 
-**Status:** implemented · **Updated:** 2026-12-14 · [GDD](../../GDD.md) · [Implementasi](implementation.md) · [Pengujian](testing.md)
+**Status:** implemented · **Updated:** 2026-12-29 · [GDD](../../GDD.md) · [Implementasi](implementation.md) · [Pengujian](testing.md)
 
 ## Aturan bermain
 
 Radio memakai musik lokal, prakiraan dan frekuensi misteri. Wiper, lampu, klakson dan mesin dapat dikendalikan dari Instrumen. Mode foto menghentikan simulasi. [ASSUMPTION] Satu bonus foto per paus per perjalanan. Album menyimpan foto PNG bersama untuk perangkat ini.
+
+## Radio di layar sentuh
+
+Tombol di kanan stik menampilkan ikon dan nama stasiun atau status radio saat mati. Ketuk bagian mana pun pada tombol untuk membuka daftar siaran. Pilihan mengikuti pengaturan perangkat. Di desktop, tekan R atau klik ikon radio.
 
 ## Kaca depan perahu awal
 
@@ -22,6 +26,8 @@ Perjalanan baru dimulai dengan kaca terlipat. Buka Instrumen atau tekan G untuk 
 Posisi tujuan kaca tersimpan bersama perjalanan meskipun gerakannya belum selesai. Slot v1 perahu awal tanpa posisi kaca dimuat dengan kaca tegak bila wiper aktif dan terlipat bila wiper mati. Kapal lain memakai kaca tetap. Posisi kaca tidak ikut berpindah antar-slot melalui pengaturan perangkat.
 
 ## History
+
+- 2026-12-29 · D-010 menempatkan pemilih stasiun di samping stik.
 
 - 2026-12-14 — Kaca lipat, wiper, redaman angin dan penyimpanan per slot tersedia untuk uji offline.
 - 2026-12-13 — D-008 menambahkan kaca lipat pada perahu awal. Perilaku kontrol dan pemulihan slot masih perlu diuji.

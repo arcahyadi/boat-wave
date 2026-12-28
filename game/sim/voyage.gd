@@ -343,7 +343,7 @@ func inventory(action: String) -> void:
 			d.bottles -= 1
 			d.drink = minf(100.,d.drink+54.)
 		"repair":
-			if d.kits<1 or (d.hull>=100. and d.motor>=100.):
+			if d.kits<1 or (hull_percent(float(d.hull))>=100 and float(d.motor)>=100.):
 				notice.emit(L10n.t("sim.notice.no_repair"))
 				return
 			d.kits -= 1

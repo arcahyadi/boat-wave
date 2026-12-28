@@ -2,9 +2,9 @@
 
 Game pelayaran 3D untuk satu pemain. Jelajahi laut tanpa batas, baca arah ombak, kumpulkan part dan tangkap ikan. Seluruh permainan inti berjalan offline.
 
-**[Unduh APK Android v0.1.1](https://github.com/arcahyadi/boat-wave/releases/download/v0.1.1/BoatWave-0.1.1-android-debug.apk)** · [Paket semua platform](https://github.com/arcahyadi/boat-wave/releases/tag/v0.1.1) · [Galeri dan benchmark v0.1.0](https://github.com/arcahyadi/boat-wave/releases/tag/v0.1.0)
+**[Unduh APK Android v0.1.2](https://github.com/arcahyadi/boat-wave/releases/download/v0.1.2/BoatWave-0.1.2-android-debug.apk)** · [Paket semua platform](https://github.com/arcahyadi/boat-wave/releases/tag/v0.1.2) · [Galeri dan benchmark v0.1.0](https://github.com/arcahyadi/boat-wave/releases/tag/v0.1.0)
 
-Masuk ke GitHub dengan akun yang memiliki akses ke repo ini. Di Android, unduh dan buka APK debug, lalu pilih **Instal**. Paket mendukung ARM64 dan x86-64. Untuk mencoba pelayaran tanpa kebutuhan Survival, pilih **Pelayaran baru → Creative** dan gunakan slot kosong. Paket iOS berupa proyek Xcode yang memerlukan Mac dan penandatanganan.
+Di Android, buka APK debug dan pilih **Instal**. Kalau Boat Wave sudah terpasang, pilih **Perbarui** tanpa menghapus aplikasi agar perjalanan tetap tersimpan. Paket mendukung ARM64 dan x86-64. Untuk mencoba pelayaran tanpa kebutuhan Survival, pilih **Pelayaran baru → Creative** dan gunakan slot kosong. Paket iOS berupa proyek Xcode yang memerlukan Mac dan penandatanganan.
 
 ![Judul Boat Wave dengan kapal motor saat matahari terbenam](docs/media/title.png)
 
@@ -12,7 +12,7 @@ Masuk ke GitHub dengan akun yang memiliki akses ke repo ini. Di Android, unduh d
 
 Ketuk ikon roda gigi lalu pilih **Pengaturan → Bahasa**. Jika tampilan awal berbahasa Inggris, pilih **Settings → Language**. Pemain bisa mengikuti bahasa perangkat atau memilih Bahasa Indonesia, English, Bahasa Melayu, Português (Brasil), Español, 日本語, 简体中文, atau 한국어. Bahasa berubah langsung, termasuk saat perjalanan dijeda.
 
-Pilihan ini berlaku untuk semua slot pada perangkat yang sama. Pemain v0.1.0 bisa memasang pembaruan tanpa menghapus aplikasi lalu memilih **Lanjutkan**. Entri jurnal lama tetap ditampilkan dalam bahasa saat dicatat.
+Pilihan ini berlaku untuk semua slot pada perangkat yang sama. Entri jurnal lama tetap ditampilkan dalam bahasa saat dicatat.
 
 ![Pemilih bahasa di Android](docs/media/language-android.png)
 
@@ -44,7 +44,11 @@ Di **Survival**, jaga BBM, bekal, suhu, mesin dan lambung. Perbaiki atau kuras a
 | Kembali dari menu atau keluar dari mode foto | Esc | B |
 | Jeda dan simpan | Esc, F5 | Start lalu Save |
 
-Di layar sentuh, arahkan stik ke atas untuk maju. Geser laut untuk menengok, cubit untuk zoom dan ketuk tombol aksi saat mendekat. Orientasi awal mobile adalah portrait. Pilih landscape atau sensor di Pengaturan. Gunakan **Continue** untuk meneruskan satu dari tiga slot lokal. Foto bisa dilihat di **Buku pelaut → Foto pelayaran**.
+Di layar sentuh, arahkan stik ke atas untuk maju. Geser laut untuk menengok, cubit untuk zoom dan ketuk tombol aksi saat mendekat. Ketuk ikon radio atau nama stasiun di sebelah kanan stik untuk memilih siaran. Saat berlayar di Android, gunakan **Kembali** untuk menjeda permainan. Gunakan **Kembali** sekali lagi untuk melanjutkan.
+
+Orientasi awal mobile adalah portrait. Pilih landscape atau sensor di Pengaturan. Gunakan **Lanjutkan** untuk meneruskan satu dari tiga slot lokal. Foto bisa dilihat di **Buku pelaut → Foto pelayaran**.
+
+Lihat [radio di kanan stik](docs/media/android-radio.png) dan [menu jeda setelah gestur Kembali](docs/media/android-pause.png) pada Android 15.
 
 <p align="center">
   <img src="docs/media/fishing.png" alt="Menarik kail di portrait" width="30%">

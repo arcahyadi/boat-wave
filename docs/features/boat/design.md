@@ -1,6 +1,6 @@
 # Kendali kapal dan kamera
 
-**Status:** implemented · **Updated:** 2026-12-14 · [GDD](../../GDD.md) · [Laut](../ocean/design.md)
+**Status:** implemented · **Updated:** 2026-12-29 · [GDD](../../GDD.md) · [Laut](../ocean/design.md)
 
 Pemain mengatur tenaga dan haluan untuk mendaki ombak. Kapal yang sama harus terasa berbeda ketika menghantam puncak dari depan, menyerong, atau menerima gelombang dari samping.
 
@@ -11,6 +11,8 @@ Pemain mengatur tenaga dan haluan untuk mendaki ombak. Kapal yang sama harus ter
 3. Mulai dari belakang kapal. Zoom mendekat melewati buritan hingga posisi kemudi. Zoom keluar mengembalikan pandangan buritan. Peredaman gerak kamera menjaga cakrawala tetap terbaca.
 4. [ASSUMPTION] Saat air masuk mencapai kapasitas lambung di Survival, catat satu kejadian tenggelam. Kapal terbalik yang belum kemasukan cukup air masih dapat kembali tegak.
 5. Pulihkan di koordinat horizontal yang sama, tegak di permukaan saat ini. Kurangi sedikit saldo dan part lepas. [ASSUMPTION] Pertahankan kapal, upgrade terpasang, kosmetik, koleksi dan level. Pulihkan kendali sebelum bahaya aktif kembali.
+
+Saat terjadi benturan, notifikasi menunjukkan selisih antara angka lambung yang terlihat sebelum dan sesudah benturan. Jika lambung turun dari 84% ke 70%, pemain melihat pengurangan 14%. Simulasi tetap menghitung pecahan agar kerusakan kecil terakumulasi. Jika Persediaan menunjukkan lambung dan mesin sama-sama 100%, tombol perbaikan tidak menghabiskan kit.
 
 ## Perahu awal
 
@@ -34,6 +36,8 @@ Saat orientasi berubah, lepaskan input sentuh yang kehilangan kontak. Saat tengg
 [Implementasi](implementation.md) · [Pengujian](testing.md)
 
 ## History
+
+- 2026-12-29 · Indikator lambung, persediaan dan notifikasi benturan memakai pembulatan yang sama.
 
 - 2026-12-14 — D-007 dan D-008 tersedia pada prototipe lokal. Posisi mata kemudi mengikuti kapal saat melewati puncak.
 - 2026-12-13 — D-007 dan D-008 mempertahankan kebebasan desain kapal dan menambahkan kaca lipat pada perahu awal. Prototipe 0.1.0 masih memakai kaca tetap.

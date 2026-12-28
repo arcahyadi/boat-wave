@@ -331,7 +331,8 @@ func rows() -> void:
 			elif app.save_failed_action == "leave":
 				row("discard_exit", L10n.t("menu.save_fail.leave_discard"), L10n.t("menu.save_fail.leave_discard_sub"), "exit").caution = true
 		"credit":
-			subheading("BOAT WAVE     /     0.1.1")
+			var version: String = str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+			subheading(("BOAT WAVE     /     " + version) if not version.is_empty() else "BOAT WAVE")
 			note(L10n.t("menu.credit.tagline"), Ink.PAPER, 19)
 			note(L10n.t("menu.credit.engine"))
 			note(L10n.t("menu.credit.fonts"))

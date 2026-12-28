@@ -96,6 +96,7 @@ func test() -> bool:
 	objects.update(b,free.sky,.1)
 	check(objects.active.has("sandboxwhale"),"generated models")
 	_test_hull_damage()
+	_test_repair_threshold()
 	b.queue_free()
 	objects.queue_free()
 	await process_frame
@@ -196,3 +197,49 @@ func _test_hull_damage() -> void:
 		var hold_state: String = L10n.t("menu.hold.boat_state") % [Voyage.hull_percent(float(loc_v.d.hull)),int(loc_v.d.motor),int(loc_v.d.water)]
 		check(loc_notices.size() == 1 and loc_notices[0] == expected_notice and loc_notices[0].contains("16%") and hold_state.contains("84%"),"i18n hull consistency " + code)
 	L10n.apply(prev_locale)
+
+func _test_repair_threshold() -> void:
+	var rep := Voyage.new(84,false)
+	var rep_notices: Array[String] = []
+	rep.notice.connect(func(text: String) -> void: rep_notices.append(text))
+	rep.hit(53.3)
+	check(absf(float(rep.d.hull) - 46.7) < 0.0001 and Voyage.hull_percent(float(rep.d.hull)) == 47,"hit 53.3 leaves 46.7 shown 47")
+	check(absf(float(rep.d.motor) - 71.218) < 0.0001 and int(rep.d.motor) == 71,"hit 53.3 motor precision")
+	check(absf(float(rep.d.water) - 34.112) < 0.0001 and int(rep.d.kits) == 2,"hit 53.3 water and starting kits")
+	rep_notices.clear()
+	rep.inventory("repair")
+	check(int(rep.d.kits) == 1 and absf(float(rep.d.hull) - 99.7) < 0.0001 and Voyage.hull_percent(float(rep.d.hull)) == 100,"first repair leaves 99.7 shown 100")
+	check(float(rep.d.motor) == 100.0 and int(rep.d.motor) == 100 and float(rep.d.water) == 0.0,"first repair restores motor 100 and bails water")
+	check(rep_notices.is_empty(),"first repair emits no refusal")
+	rep.inventory("repair")
+	check(int(rep.d.kits) == 1 and absf(float(rep.d.hull) - 99.7) < 0.0001 and float(rep.d.motor) == 100.0,"second repair keeps kit when hull 99.7 shown 100 and motor 100")
+	check(rep_notices.size() == 1 and rep_notices[0] == L10n.t("sim.notice.no_repair"),"second repair emits no_repair")
+
+	var mot := Voyage.new(85,false)
+	var mot_notices: Array[String] = []
+	mot.notice.connect(func(text: String) -> void: mot_notices.append(text))
+	mot.d.hull = 99.7
+	mot.d.motor = 99.7
+	check(Voyage.hull_percent(float(mot.d.hull)) == 100 and int(mot.d.motor) == 99,"motor 99.7 shows 99 while hull 99.7 shows 100")
+	mot.inventory("repair")
+	check(int(mot.d.kits) == 1 and float(mot.d.hull) == 100.0 and float(mot.d.motor) == 100.0 and mot_notices.is_empty(),"repair works when motor < 100 even if hull shows 100")
+	mot.d.motor = 85.0
+	mot.inventory("repair")
+	check(int(mot.d.kits) == 0 and float(mot.d.motor) == 100.0 and mot_notices.is_empty(),"repair works when hull 100 and motor < 100")
+	mot.d.motor = 85.0
+	mot.inventory("repair")
+	check(int(mot.d.kits) == 0 and float(mot.d.motor) == 85.0 and mot_notices.size() == 1 and mot_notices[0] == L10n.t("sim.notice.no_repair"),"repair refused when out of kits")
+
+	var hull99 := Voyage.new(86,false)
+	var hull99_notices: Array[String] = []
+	hull99.notice.connect(func(text: String) -> void: hull99_notices.append(text))
+	hull99.d.hull = 99.5
+	hull99.d.motor = 100.0
+	check(Voyage.hull_percent(float(hull99.d.hull)) == 100,"hull 99.5 shows 100")
+	hull99.inventory("repair")
+	check(int(hull99.d.kits) == 2 and absf(float(hull99.d.hull) - 99.5) < 0.0001 and hull99_notices.size() == 1 and hull99_notices[0] == L10n.t("sim.notice.no_repair"),"hull 99.5 shown 100 refuses repair")
+	hull99_notices.clear()
+	hull99.d.hull = 99.4
+	check(Voyage.hull_percent(float(hull99.d.hull)) == 99,"hull 99.4 shows 99")
+	hull99.inventory("repair")
+	check(int(hull99.d.kits) == 1 and float(hull99.d.hull) == 100.0 and float(hull99.d.motor) == 100.0 and hull99_notices.is_empty(),"repair works when hull shows 99 and motor 100")

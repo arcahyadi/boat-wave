@@ -1,6 +1,6 @@
 # Boat Wave — Game Design Document
 
-**Version:** 0.8 · **Updated:** 2026-12-14 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.9 · **Updated:** 2026-12-29 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 ## Ringkasan
 
@@ -65,7 +65,7 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 
 ## Milestones
 
-Prototipe 0.1.1 mencakup M1 sampai M4 dan [delapan bahasa offline](features/saves/design.md#bahasa). [Perbandingan visual](ROADMAP.md#prototipe-visual) mencakup laut, kapal, cuaca dan kamera. M5 berfokus pada pengalaman offline. Integrasi toko dan iklan ditunda.
+Prototipe 0.1.2 mencakup M1 sampai M4 dan [delapan bahasa offline](features/saves/design.md#bahasa). [Perbandingan visual](ROADMAP.md#prototipe-visual) mencakup laut, kapal, cuaca dan kamera. M5 berfokus pada pengalaman offline. Integrasi toko dan iklan ditunda.
 
 ## Decisions
 
@@ -80,6 +80,7 @@ Prototipe 0.1.1 mencakup M1 sampai M4 dan [delapan bahasa offline](features/save
 | D-007 | 2026-12-13 | Visual semi-realistis sinematik, hangat saat tenang. Storm Run hanya acuan visual | Gaya lukisan awal | Pemilik ingin kualitas cahaya, air dan bahan serupa. Bentuk kapal dan dunia mengikuti kebutuhan Boat Wave | [Panduan seni](ART_DIRECTION.md) · [Kapal](features/boat/design.md) |
 | D-008 | 2026-12-13 | Kaca depan perahu awal bisa dilipat dan dinaikkan saat hujan | Tanpa kaca atau kaca pendek tetap | Pemilik ingin pandangan terbuka sekaligus perlindungan saat hujan | [Kaca depan](features/atmosphere/design.md#kaca-depan-perahu-awal) |
 | D-009 | 2026-12-14 | Delapan bahasa offline, pilih otomatis atau manual di perangkat | Satu bahasa tetap atau pilihan per slot | Pemain bisa beralih bahasa tanpa memulai perjalanan baru | [Bahasa](features/saves/design.md#bahasa) |
+| D-010 | 2026-12-29 | Kembali menjeda pelayaran di Android. Tombol radio di samping stik menampilkan stasiun aktif | Langsung keluar saat Kembali, radio hanya lewat menu | Pemain bisa membatalkan gestur yang tidak disengaja dan mengganti stasiun saat mengemudi | [Jeda](features/saves/design.md#aturan-bermain) · [Radio](features/atmosphere/design.md#radio-di-layar-sentuh) |
 
 ## Hal yang masih terbuka
 
@@ -88,6 +89,8 @@ Prototipe 0.1.1 mencakup M1 sampai M4 dan [delapan bahasa offline](features/save
 - Jurnal kapten sudah mencatat kejadian per slot. Statistik lintas slot, aurora dan gerhana tetap berupa ide tambahan.
 
 ## Change log
+
+**0.9 (2026-12-29)** · Boat Wave 0.1.2 menambahkan jeda lewat Kembali di Android dan pilihan stasiun di samping stik. Angka pada notifikasi benturan kini mengikuti perubahan [persentase lambung](features/boat/design.md#aturan) di layar.
 
 **0.8 (2026-12-14)** · Boat Wave 0.1.1 menambahkan lokalisasi, font Asia Timur, pilihan bahasa langsung dan kompatibilitas perjalanan v1.
 

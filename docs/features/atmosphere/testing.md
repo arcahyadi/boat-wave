@@ -7,6 +7,12 @@ Prototipe 0.1.0, Windows x64, Godot 4.8 stable, 13 Desember 2026. Jalankan [suit
 - [x] Bunyikan klakson, putar piano dan laut. Foto paus dua kali lalu periksa galeri dan bonus. *(test_sound.gd menggunakan driver Dummy dan test_album.gd menggunakan Vulkan)*
 - [ ] Dengarkan hasil di speaker perangkat dan headphone. Periksa getaran pada perangkat yang mendukungnya. *(not proven: perlu uji lanjutan)*
 
+## Radio di v0.1.2
+
+- [x] Periksa nama tujuh pilihan radio dalam delapan bahasa, ruang untuk stik, sasaran ketuk dan banner prakiraan di portrait dan landscape. Sembunyikan HUD, masuk mode foto dan kembali ke desktop. *([test_hud.gd](../../../game/tests/test_hud.gd), 639 pemeriksaan HUD, Windows x64, Godot 4.8 headless, 29 Desember 2026)*
+- [x] Periksa letak tombol pada tampilan buritan dan kemudi. *(Vulkan Mobile, Intel UHD 750, termasuk portrait 390×844, landscape 960×540 dan desktop 1280×720)*
+- [x] Ketuk nama stasiun di samping stik, pilih Wave FM dan gunakan stik untuk mempercepat kapal. Ganti bahasa dan orientasi. [Ombak FM](../../media/android-radio.png) muncul di kanan stik dan ketukan membuka kembali daftar siaran. *(APK v0.1.2 offline, emulator Android 15 x86-64, 960×540 dan 540×960)*
+
 ## Kaca lipat
 
 Prototipe lokal 14 Desember 2026. [Pengujian otomatis](../../../game/tests/test_windshield.gd) memakai slot sintetis terisolasi. Periksa [kontrol](design.md#kaca-depan-perahu-awal) juga di perangkat.
