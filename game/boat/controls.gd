@@ -57,6 +57,10 @@ func _init() -> void:
 			cancel_b.device = -1
 			InputMap.action_add_event("ui_cancel",cancel_b)
 
+func steer_touch(offset: Vector2) -> void:
+	var strength := clampf(inverse_lerp(10., 55., offset.length()), 0., 1.)
+	virtual = offset.normalized() * strength
+
 func move() -> Vector2:
 	var axis := Input.get_vector("port","starboard","astern","ahead",.18)
 	# The screen's positive Y points down. The boat's positive throttle is ahead.

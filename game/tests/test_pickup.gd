@@ -37,6 +37,14 @@ func find_button(command: String) -> DeckButton:
 			return btn
 	return null
 
+func has_note_text(expected: String) -> bool:
+	if not is_instance_valid(app.ui.list):
+		return false
+	for child: Node in app.ui.list.get_children():
+		if child is Label and (child as Label).text == expected:
+			return true
+	return false
+
 func choose(command: String) -> void:
 	await frames(3)
 	for btn: DeckButton in app.ui.buttons:
@@ -361,4 +369,296 @@ func test_gameplay(base_dir: String) -> bool:
 	check(reloaded.d.used.has("start") and reloaded.d.used.has("start-part"), "slot 1 retains claimed IDs")
 	check(not app.world.active.has("start") and not app.world.active.has("start-part"), "claimed crate and part do not respawn")
 	check(reloaded.d.parts == slot1_parts and reloaded.d.crates == 1, "reloaded slot 1 counts intact")
+	await _test_full_drum_and_nearby_target()
+	await _test_engine_pilot_pressed()
+	await _test_hold_water_menu()
+	await _test_nav_engine_stall_and_recovery()
 	return true
+
+func _test_full_drum_and_nearby_target() -> void:
+	var v: Voyage = app.voyage
+	app.prefs.auto_pickup = false
+	app.boat.engine = false
+	v.pilot = false
+	app.controls.release()
+	app.world.remove("sandboxdrum")
+	app.world.remove("sandboxcrate")
+	move_boat(Vector2(0.0, -60.0))
+	await physics_frames(6)
+	var origin := Vector2(app.boat.position.x, app.boat.position.z)
+	var tank_full_msg: String = L10n.t("sim.notice.tank_full")
+	check(tank_full_msg != "sim.notice.tank_full", "pickup: tank_full l10n key resolves")
+
+	app.world.sandbox("drum", origin + Vector2(0.0, -2.0))
+	v.d.fuel = float(v.max_fuel())
+	await physics_frames(4)
+	var xp_before: int = int(v.d.xp)
+	var log_before: int = v.d.log.size()
+	app.hud.toast = ""
+	app.hud.toast_time = 0.0
+	await tap(KEY_E)
+	await physics_frames(3)
+	check(app.world.active.has("sandboxdrum") and not v.d.used.has("sandboxdrum"), "full tank keeps drum in world")
+	check(int(v.d.xp) == xp_before and v.d.log.size() == log_before and app.hud.toast == tank_full_msg, "full tank manual collect grants no reward and shows tank_full")
+
+	v.d.fuel = 99.9
+	app.hud.toast = ""
+	app.hud.toast_time = 0.0
+	await physics_frames(2)
+	await tap(KEY_E)
+	await physics_frames(3)
+	check(app.world.active.has("sandboxdrum") and not v.d.used.has("sandboxdrum") and is_equal_approx(float(v.d.fuel), 99.9), "99.9 fuel keeps drum in world")
+	check(int(v.d.xp) == xp_before and v.d.log.size() == log_before and app.hud.toast == tank_full_msg, "99.9 fuel manual collect grants no reward and shows tank_full")
+
+	check(v.upgrade("tank", false) and v.max_fuel() == 145, "pickup: tank upgrade raises max_fuel")
+	v.d.fuel = float(v.max_fuel())
+	xp_before = int(v.d.xp)
+	log_before = v.d.log.size()
+	app.hud.toast = ""
+	app.hud.toast_time = 0.0
+	await physics_frames(3)
+	await tap(KEY_E)
+	await physics_frames(3)
+	check(app.world.active.has("sandboxdrum") and not v.d.used.has("sandboxdrum"), "upgraded full tank keeps drum available")
+	check(int(v.d.xp) == xp_before and v.d.log.size() == log_before and app.hud.toast == tank_full_msg, "upgraded full tank grants no reward and shows tank_full")
+
+	move_boat(origin)
+	app.world.sandbox("crate", origin + Vector2(0.0, -5.0))
+	await physics_frames(6)
+	check(
+		app.world.active.has("sandboxdrum")
+		and app.world.active.has("sandboxcrate")
+		and float(app.world.active["sandboxdrum"].dist) < float(app.world.active["sandboxcrate"].dist),
+		"full drum is closer than nearby crate"
+	)
+	var crates_before: int = int(v.d.crates)
+	await tap(KEY_E)
+	await physics_frames(4)
+	check(v.d.used.has("sandboxcrate") and not app.world.active.has("sandboxcrate") and int(v.d.crates) == crates_before + 1, "nearby crate collected despite closer full drum")
+	check(app.world.active.has("sandboxdrum") and not v.d.used.has("sandboxdrum"), "full drum remains available after taking nearby crate")
+
+	move_boat(origin)
+	v.d.fuel = 80.0
+	xp_before = int(v.d.xp)
+	await physics_frames(6)
+	await tap(KEY_E)
+	await physics_frames(4)
+	check(v.d.used.has("sandboxdrum") and not app.world.active.has("sandboxdrum"), "drum collected once tank has room")
+	check(is_equal_approx(float(v.d.fuel), 142.0) and int(v.d.xp) == xp_before + 15, "collected drum refills fuel and grants XP")
+
+func _test_engine_pilot_pressed() -> void:
+	var v: Voyage = app.voyage
+	app.controls.release()
+	v.d.creative = false
+	v.d.gear["pilot"] = 1
+	v.d.hull = 100.0
+	v.d.water = 0.0
+	v.d.food = 100.0
+	v.d.drink = 100.0
+	v.d.energy = 100.0
+	v.d.temp = 36.8
+
+	v.d.fuel = 0.0
+	v.d.motor = 100.0
+	app.boat.engine = true
+	v.pilot = true
+	await physics_frames(4)
+	check(not app.boat.engine and not v.pilot, "fuel zero shuts down active pilot with engine")
+	app.pressed("engine")
+	check(not app.boat.engine and not v.pilot, "pressed engine blocked while fuel zero")
+	app.pressed("pilot")
+	check(not v.pilot and not app.boat.engine, "pressed pilot blocked while fuel zero")
+	v.d.fuel = 50.0
+	app.pressed("engine")
+	check(app.boat.engine and not v.pilot, "pressed engine works after fuel restored")
+	app.pressed("pilot")
+	check(v.pilot and app.boat.engine, "pressed pilot works after fuel restored")
+
+	v.d.fuel = 50.0
+	v.d.motor = 0.0
+	app.boat.engine = true
+	v.pilot = true
+	await physics_frames(4)
+	check(not app.boat.engine and not v.pilot, "motor zero shuts down active pilot with engine")
+	app.pressed("engine")
+	check(not app.boat.engine and not v.pilot, "pressed engine blocked while motor zero")
+	app.pressed("pilot")
+	check(not v.pilot and not app.boat.engine, "pressed pilot blocked while motor zero")
+	v.d.motor = 60.0
+	app.pressed("engine")
+	check(app.boat.engine and not v.pilot, "pressed engine works after motor restored")
+	app.boat.engine = false
+	app.pressed("pilot")
+	check(v.pilot and app.boat.engine, "pressed pilot restarts engine and pilot after motor restored")
+
+	v.d.creative = true
+	v.d.fuel = 0.0
+	v.d.motor = 0.0
+	app.boat.engine = true
+	v.pilot = true
+	await physics_frames(4)
+	check(app.boat.engine and v.pilot, "creative keeps engine and pilot active at zero fuel and motor")
+	app.pressed("engine")
+	check(not app.boat.engine and not v.pilot, "creative pressed engine toggles off")
+	app.pressed("engine")
+	check(app.boat.engine, "creative pressed engine turns on with zero fuel and motor")
+	app.boat.engine = false
+	v.pilot = false
+	app.pressed("pilot")
+	check(v.pilot and app.boat.engine, "creative pressed pilot turns on with zero fuel and motor")
+
+func _test_hold_water_menu() -> void:
+	var v: Voyage = app.voyage
+	if app.page != "":
+		app.ui.show_page("", false)
+		await frames(2)
+	v.d.creative = false
+	v.d.hull = 100.0
+	v.d.motor = 100.0
+	v.d.energy = 80.0
+	v.d.water = 0.2
+	app.ui.show_page("hold")
+	await frames(2)
+	var state_1: String = L10n.t("menu.hold.boat_state") % [100, 100, 1]
+	var state_0: String = L10n.t("menu.hold.boat_state") % [100, 100, 0]
+	var bail_btn: DeckButton = find_button("item:bail")
+	check(has_note_text(state_1) and bail_btn != null and not bail_btn.disabled, "hold menu shows 1% and enables bail at 0.2 water")
+	app.pressed("item:bail")
+	await frames(2)
+	bail_btn = find_button("item:bail")
+	check(float(v.d.water) == 0.0 and is_equal_approx(float(v.d.energy), 72.0), "bail from 0.2 dries hull and spends 8 energy")
+	check(has_note_text(state_0) and bail_btn != null and bail_btn.disabled, "hold menu shows 0% and disables bail when dry")
+
+	v.d.water = 25.6
+	app.ui.refresh()
+	await frames(2)
+	check(has_note_text(L10n.t("menu.hold.boat_state") % [100, 100, 26]), "hold menu water uses HUD roundi parity")
+
+	v.d.creative = true
+	v.d.energy = 80.0
+	v.d.water = 0.2
+	app.ui.refresh()
+	await frames(2)
+	bail_btn = find_button("item:bail")
+	check(has_note_text(state_1) and bail_btn != null and not bail_btn.disabled, "creative hold menu shows 1% and enables bail at 0.2 water")
+	app.pressed("item:bail")
+	await frames(2)
+	bail_btn = find_button("item:bail")
+	check(float(v.d.water) == 0.0 and is_equal_approx(float(v.d.energy), 80.0), "creative bail from 0.2 dries hull without energy cost")
+	check(has_note_text(state_0) and bail_btn != null and bail_btn.disabled, "creative hold menu shows 0% and disables bail when dry")
+	app.ui.show_page("", false)
+	await frames(2)
+
+func _test_nav_engine_stall_and_recovery() -> void:
+	var v: Voyage = app.voyage
+	app.controls.release()
+	v.d.creative = false
+	v.d.gear["pilot"] = 1
+	v.d.hull = 100.0
+	v.d.water = 0.0
+	v.d.food = 100.0
+	v.d.drink = 100.0
+	v.d.energy = 100.0
+	v.d.temp = 36.8
+	v.guard = 0.0
+	v.sinking = false
+
+	v.d.fuel = 0.0
+	v.d.motor = 100.0
+	app.boat.engine = true
+	v.pilot = true
+	app.pressed("nav")
+	await frames(2)
+	var engine_btn: DeckButton = find_button("engine")
+	var pilot_btn: DeckButton = find_button("pilot")
+	check(app.page == "nav" and not app.boat.engine and not v.pilot, "entering nav with zero fuel syncs engine and pilot off")
+	check(engine_btn != null and engine_btn.disabled and engine_btn.focus_mode == Control.FOCUS_NONE and engine_btn.badge == L10n.t("menu.off"), "nav disables engine button at zero fuel")
+	check(pilot_btn != null and pilot_btn.disabled and pilot_btn.focus_mode == Control.FOCUS_NONE and pilot_btn.badge == L10n.t("menu.off"), "nav disables pilot button at zero fuel")
+
+	app.boat.engine = true
+	app.ui.refresh()
+	await frames(2)
+	engine_btn = find_button("engine")
+	check(app.boat.engine and engine_btn != null and engine_btn.disabled, "nav render uses pure can_run_engine without mutating state")
+	app.pressed("engine")
+	app.pressed("pilot")
+	await frames(2)
+	engine_btn = find_button("engine")
+	check(not app.boat.engine and not v.pilot and engine_btn != null and engine_btn.disabled and engine_btn.badge == L10n.t("menu.off"), "nav commands stay blocked and keep engine off at zero fuel")
+
+	v.d.fuel = 50.0
+	app.ui.refresh()
+	await frames(2)
+	engine_btn = find_button("engine")
+	pilot_btn = find_button("pilot")
+	check(engine_btn != null and not engine_btn.disabled and pilot_btn != null and not pilot_btn.disabled, "nav buttons re-enable after fuel restored")
+	await choose("engine")
+	engine_btn = find_button("engine")
+	check(app.boat.engine and not v.pilot and engine_btn != null and engine_btn.badge == L10n.t("menu.on"), "nav engine button restarts engine after fuel restored")
+	await choose("pilot")
+	check(app.page == "" and v.pilot and app.boat.engine, "nav pilot button engages autopilot after fuel restored")
+
+	v.d.fuel = 50.0
+	v.d.motor = 0.0
+	app.boat.engine = true
+	v.pilot = true
+	app.pressed("nav")
+	await frames(2)
+	engine_btn = find_button("engine")
+	pilot_btn = find_button("pilot")
+	check(app.page == "nav" and not app.boat.engine and not v.pilot, "entering nav with zero motor syncs engine and pilot off")
+	check(engine_btn != null and engine_btn.disabled and pilot_btn != null and pilot_btn.disabled, "nav disables engine and pilot buttons at zero motor")
+	v.d.motor = 60.0
+	app.ui.refresh()
+	await frames(2)
+	engine_btn = find_button("engine")
+	pilot_btn = find_button("pilot")
+	check(engine_btn != null and not engine_btn.disabled and pilot_btn != null and not pilot_btn.disabled, "nav buttons re-enable after motor restored")
+
+	v.d.creative = true
+	v.d.fuel = 0.0
+	v.d.motor = 0.0
+	app.ui.refresh()
+	await frames(2)
+	engine_btn = find_button("engine")
+	pilot_btn = find_button("pilot")
+	check(engine_btn != null and not engine_btn.disabled and pilot_btn != null and not pilot_btn.disabled, "creative nav keeps engine and pilot enabled at zero fuel and motor")
+
+	v.d.creative = false
+	v.d.fuel = 50.0
+	v.d.motor = 60.0
+	app.boat.engine = false
+	v.pilot = false
+	app.ui.show_page("pause")
+	await frames(2)
+	app.pressed("engine")
+	app.pressed("pilot")
+	check(not app.boat.engine and not v.pilot, "pause menu blocks engine and pilot commands")
+	app.ui.show_page("", false)
+	await frames(2)
+
+	v.d.hull = 100.0
+	v.d.motor = 5.0
+	v.guard = 0.0
+	v.sinking = false
+	app.boat.engine = true
+	v.pilot = true
+	var col_before: int = Voyage.hull_percent(float(v.d.hull))
+	app.hud.toast = ""
+	app._collision("log", 10.0)
+	var col_loss: int = col_before - Voyage.hull_percent(float(v.d.hull))
+	check(float(v.d.motor) == 0.0 and not app.boat.engine and not v.pilot, "collision immediately shuts down engine and pilot")
+	check(col_loss > 0 and app.hud.toast == Catalog.safe_format(L10n.t("sim.notice.impact"), [col_loss]), "collision shows object impact toast")
+
+	v.d.hull = 100.0
+	v.d.motor = 2.0
+	v.guard = 0.0
+	v.sinking = false
+	app.boat.engine = true
+	v.pilot = true
+	var land_before: int = Voyage.hull_percent(float(v.d.hull))
+	app.hud.toast = ""
+	app._land(1.0)
+	var land_loss: int = land_before - Voyage.hull_percent(float(v.d.hull))
+	check(float(v.d.motor) == 0.0 and not app.boat.engine and not v.pilot, "land slam immediately shuts down engine and pilot")
+	check(land_loss > 0 and app.hud.toast == Catalog.safe_format(L10n.t("sim.notice.wave_impact"), [land_loss]), "land slam shows wave impact toast")

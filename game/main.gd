@@ -125,6 +125,8 @@ func set_pause(screen: String) -> void:
 		get_tree().paused = true
 	if get_tree().paused:
 		boat.command = Vector2.ZERO
+	if playing:
+		voyage.sync_engine(boat)
 	if page!="":
 		hud.clean_mode = false
 
@@ -349,7 +351,8 @@ func _land(force: float) -> void:
 		return
 	if playing and page=="":
 		if force>.41:
-			voyage.hit(force*9.)
+			voyage.hit(force*9.,true)
+			voyage.sync_engine(boat)
 		audio.play("slam",force*.72)
 		_buzz(force)
 
@@ -358,6 +361,7 @@ func _collision(_kind: String, speed: float) -> void:
 		return
 	audio.play("slam",.61)
 	voyage.hit(speed*2.35)
+	voyage.sync_engine(boat)
 	_buzz(clampf(speed/8.,.1,1.))
 
 func _buzz(level: float) -> void:
@@ -386,7 +390,7 @@ func _physics_process(delta: float) -> void:
 	boat.command = request
 	voyage.step(delta,boat)
 	recenter()
-	world.update(boat,voyage.sky,delta)
+	world.update(boat,voyage.sky,delta,voyage.is_fuel_full())
 	_auto_pickup()
 	auto_elapsed += delta
 	if save_retry_delay>0.:
@@ -475,7 +479,7 @@ func _input(event: InputEvent) -> void:
 	if page!="" or not playing:
 		return
 	if event is InputEventScreenTouch:
-		hud.tap(event.index,event.position,event.pressed)
+		hud.tap(event.index,event.position,event.pressed,event.canceled)
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenDrag:
@@ -484,7 +488,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		if event.button_index==MOUSE_BUTTON_LEFT:
-			hud.tap(-1,event.position,event.pressed)
+			hud.tap(-1,event.position,event.pressed,event.canceled)
 			get_viewport().set_input_as_handled()
 		elif event.pressed:
 			if event.button_index==MOUSE_BUTTON_WHEEL_UP:
@@ -532,6 +536,8 @@ func pressed(cmd: String) -> void:
 	if op in ["leave","resume"] and (not playing or page!="pause"):
 		return
 	if op=="save" and (not playing or page not in ["","pause"]):
+		return
+	if op in ["engine","pilot"] and (not playing or hud.photo or (page!="nav" and (page!="" or get_tree().paused))):
 		return
 	audio.play("click",.18)
 	var v := voyage
@@ -663,13 +669,22 @@ func pressed(cmd: String) -> void:
 			if v.rank("pilot")==0:
 				hud.tell(L10n.t("app.controls.autopilot_missing"))
 				return
+			if not v.sync_engine(boat):
+				if page!="":
+					ui.refresh()
+				return
 			v.pilot = not v.pilot
-			v.course = boat.forward().angle()
-			boat.engine = true
+			if v.pilot:
+				v.course = boat.forward().angle()
+				boat.engine = true
 			if page!="":
 				ui.show_page("")
 		"engine","lamps","wipe","glass","horn":
 			if cmd=="engine":
+				if not v.sync_engine(boat):
+					if page!="":
+						ui.refresh()
+					return
 				boat.engine = not boat.engine
 				v.pilot = false
 			elif cmd=="lamps":

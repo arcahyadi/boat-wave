@@ -103,7 +103,7 @@ static func range_for(kind: String) -> float:
 		return 42.
 	return 10.
 
-func update(boat: Skiff, weather: MarineWeather, dt: float) -> void:
+func update(boat: Skiff, weather: MarineWeather, dt: float, fuel_full := false) -> void:
 	cooldown = maxf(0.,cooldown-dt)
 	var pos := Vector2(boat.position.x,boat.position.z)
 	refresh(pos)
@@ -123,6 +123,8 @@ func update(boat: Skiff, weather: MarineWeather, dt: float) -> void:
 	sandbar.w = 0.
 	var closest := 1e6
 	var interact := 1e6
+	var drum_interact := 1e6
+	var drum_nearest := {}
 	nearest = {}
 	sighting = {}
 	for entry: Dictionary in active.values():
@@ -196,9 +198,16 @@ func update(boat: Skiff, weather: MarineWeather, dt: float) -> void:
 		if dist<closest:
 			closest = dist
 			sighting = entry
-		if dist<range_for(kind) and dist<interact:
-			interact = dist
-			nearest = entry
+		if dist<range_for(kind):
+			if fuel_full and kind=="drum":
+				if dist<drum_interact:
+					drum_interact = dist
+					drum_nearest = entry
+			elif dist<interact:
+				interact = dist
+				nearest = entry
+	if nearest.is_empty():
+		nearest = drum_nearest
 
 func _bump(boat: Skiff,entry: Dictionary,radius: float) -> void:
 	var away := -Vector2(entry.delta).normalized()

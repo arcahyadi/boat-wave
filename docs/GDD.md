@@ -1,6 +1,6 @@
 # Boat Wave — Game Design Document
 
-**Version:** 0.9 · **Updated:** 2026-12-29 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.12 · **Updated:** 2026-12-29 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 ## Ringkasan
 
@@ -56,7 +56,7 @@ Kedua mode berbagi laut, fisika, cuaca, eksplorasi dan aktivitas memancing.
 | Perjalanan | implemented | M2 | Kayu, paus, peti, part, daratan sangat langka dan interaksi dari kapal | [design](features/exploration/design.md) |
 | Menu dan save | implemented | M3 | Dua mode, beberapa slot, delapan bahasa dan penyimpanan lokal | [design](features/saves/design.md) |
 | Memancing | implemented | M3 | Makanan, koleksi, kelangkaan, hadiah dan penjualan | [design](features/fishing/design.md) |
-| Survival | implemented | M3 | Konsumsi, perbaikan, suhu, tenggelam dan pemulihan | [design](features/survival/design.md) |
+| Survival | implemented | M3 | Konsumsi, peringatan bahaya, suhu, perbaikan, tenggelam dan pemulihan | [design](features/survival/design.md) |
 | Ekonomi dan armada | implemented | M3–M4 | XP, USD, upgrade dan pembelian kapal dari motorboat sampai yacht | [design](features/fleet/design.md) |
 | Navigasi dan NPC | implemented | M4 | Radar sebagai minimap, autopilot, kapal NPC langka, barter atau jual beli dan misi opsional | [design](features/navigation/design.md) |
 | Bioma dan misteri | implemented | M4 | Tropis, laut dalam, kutub, sabuk badai, laut berkabut, bioluminesensi dan perairan misterius | [design](features/biomes/design.md) |
@@ -81,6 +81,9 @@ Prototipe 0.1.2 mencakup M1 sampai M4 dan [delapan bahasa offline](features/save
 | D-008 | 2026-12-13 | Kaca depan perahu awal bisa dilipat dan dinaikkan saat hujan | Tanpa kaca atau kaca pendek tetap | Pemilik ingin pandangan terbuka sekaligus perlindungan saat hujan | [Kaca depan](features/atmosphere/design.md#kaca-depan-perahu-awal) |
 | D-009 | 2026-12-14 | Delapan bahasa offline, pilih otomatis atau manual di perangkat | Satu bahasa tetap atau pilihan per slot | Pemain bisa beralih bahasa tanpa memulai perjalanan baru | [Bahasa](features/saves/design.md#bahasa) |
 | D-010 | 2026-12-29 | Kembali menjeda pelayaran di Android. Tombol radio di samping stik menampilkan stasiun aktif | Langsung keluar saat Kembali, radio hanya lewat menu | Pemain bisa membatalkan gestur yang tidak disengaja dan mengganti stasiun saat mengemudi | [Jeda](features/saves/design.md#aturan-bermain) · [Radio](features/atmosphere/design.md#radio-di-layar-sentuh) |
+| D-011 | 2026-12-29 | HUD menyebut penyebab mesin mogok dan menampilkan air masuk di baris yang sama jika cukup ruang | Peringatan air menggantikan pesan mesin | Pemain perlu tahu apakah harus mencari BBM atau memperbaiki mesin | [Survival](features/survival/design.md#peringatan-di-laut) |
+| D-012 | 2026-12-29 | Tampilkan kebutuhan saat menurun dan tandai tiap penyebab kerusakan dengan perisai retak | Empat pengukur permanen atau satu peringatan bergantian | Pemain bisa membaca beberapa bahaya sekaligus sambil tetap melihat ombak | [Survival](features/survival/design.md#peringatan-di-laut) |
+| D-013 | 2026-12-29 | Kenali ketukan panel saat jari terangkat. Ketika ikan menyambar, baca ketukan saat jari menyentuh layar. | Jalankan semua aksi saat jari menyentuh layar | Pemain bisa menggeser kamera dari panel dan tetap menentukan waktu menarik kail secara tepat | [Kontrol sentuh](features/boat/design.md#kontrol-sentuh) |
 
 ## Hal yang masih terbuka
 
@@ -89,6 +92,12 @@ Prototipe 0.1.2 mencakup M1 sampai M4 dan [delapan bahasa offline](features/save
 - Jurnal kapten sudah mencatat kejadian per slot. Statistik lintas slot, aurora dan gerhana tetap berupa ide tambahan.
 
 ## Change log
+
+**0.12 (2026-12-29)** · Prioritas C untuk Boat Wave 0.1.3 membedakan ketukan dan geseran kamera serta menambahkan [area netral pada stik](features/boat/design.md#kontrol-sentuh).
+
+**0.11 (2026-12-29)** · Prioritas B untuk Boat Wave 0.1.3 menambahkan indikator kebutuhan, membedakan [hantaman ombak dan benturan](features/boat/design.md#aturan) serta menampilkan [saldo dan level](features/fleet/design.md#aturan-bermain) di layar tegak.
+
+**0.10 (2026-12-29)** · Prioritas A untuk Boat Wave 0.1.3 memperjelas [peringatan Survival](features/survival/design.md#peringatan-di-laut) dan mencegah pemain membuang stamina atau drum BBM. Autopilot berhenti saat mesin mogok.
 
 **0.9 (2026-12-29)** · Boat Wave 0.1.2 menambahkan jeda lewat Kembali di Android dan pilihan stasiun di samping stik. Angka pada notifikasi benturan kini mengikuti perubahan [persentase lambung](features/boat/design.md#aturan) di layar.
 

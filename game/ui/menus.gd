@@ -533,12 +533,14 @@ func economy_rows(d: Dictionary) -> void:
 				var sub: String = "" if paint else L10n.t("menu.fleet.spec") % [6.0 * Skiff.LENGTH_SCALE[i], 100 + i * 14 + 45 * v.rank("tank")]
 				row("select:%d" % i, Catalog.COLORS[i] if paint else Catalog.TIER[i], sub, "vessel", price, false, current)
 		"hold":
-			note(L10n.t("menu.hold.boat_state") % [Voyage.hull_percent(float(d.hull)), int(d.motor), int(d.water)], Ink.PAPER)
+			var water: float = float(d.water)
+			var water_pct: int = maxi(1, roundi(clampf(water, 0., 100.))) if water > 0. else 0
+			note(L10n.t("menu.hold.boat_state") % [Voyage.hull_percent(float(d.hull)), int(d.motor), water_pct], Ink.PAPER)
 			note(L10n.t("menu.hold.crew_state") % [int(d.food), int(d.drink), int(d.energy), float(d.temp)])
 			row("item:eat", L10n.t("menu.hold.eat"), L10n.t("menu.hold.eat_sub"), "fish", "%d" % int(d["catch"].size() + int(d.rations)))
 			row("item:drink", L10n.t("menu.hold.drink"), "", "", L10n.t("menu.hold.bottles") % int(d.bottles))
 			row("item:repair", L10n.t("menu.hold.repair"), "", "gear", L10n.t("menu.hold.kits") % int(d.kits))
-			row("item:bail", L10n.t("menu.hold.bail"), L10n.t("menu.hold.bail_sub"))
+			row("item:bail", L10n.t("menu.hold.bail"), L10n.t("menu.hold.bail_sub"), "", "", false, water <= 0.)
 			var value := 0
 			for id: Variant in d["catch"]:
 				value += int(Catalog.FISH[int(id)][3])
@@ -628,9 +630,10 @@ func log_rows(d: Dictionary) -> void:
 func bridge_rows(d: Dictionary) -> void:
 	match active_page:
 		"nav":
-			row("engine", L10n.t("menu.nav.engine"), "", "engine", onoff(app.boat.engine))
+			var engine_ready: bool = v.can_run_engine()
+			row("engine", L10n.t("menu.nav.engine"), "", "engine", onoff(app.boat.engine), false, not engine_ready)
 			var has_pilot: bool = v.rank("pilot") > 0
-			row("pilot", L10n.t("menu.nav.autopilot"), L10n.t("menu.nav.autopilot_sub"), "pilot", onoff(v.pilot) if has_pilot else L10n.t("menu.locked"), false, not has_pilot)
+			row("pilot", L10n.t("menu.nav.autopilot"), L10n.t("menu.nav.autopilot_sub"), "pilot", onoff(v.pilot) if has_pilot else L10n.t("menu.locked"), false, not has_pilot or not engine_ready)
 			pair("lamps", L10n.t("menu.nav.lamps_state") % onoff(app.boat.lamp_on), "wipe", L10n.t("menu.nav.wipers_state") % onoff(app.boat.wipers))
 			if app.boat.model_id == 0:
 				row("glass", L10n.t("menu.nav.fold_glass") if app.boat.glass_up else L10n.t("menu.nav.raise_glass"),

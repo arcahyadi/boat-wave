@@ -97,6 +97,10 @@ func test() -> bool:
 	check(objects.active.has("sandboxwhale"),"generated models")
 	_test_hull_damage()
 	_test_repair_threshold()
+	_test_bail_water()
+	_test_full_drum_salvage()
+	_test_pilot_engine_shutdown(b)
+	_test_restore_stalled_slot(save,b)
 	b.queue_free()
 	objects.queue_free()
 	await process_frame
@@ -196,6 +200,16 @@ func _test_hull_damage() -> void:
 		var expected_notice: String = Catalog.safe_format(L10n.t("sim.notice.impact"),[16])
 		var hold_state: String = L10n.t("menu.hold.boat_state") % [Voyage.hull_percent(float(loc_v.d.hull)),int(loc_v.d.motor),int(loc_v.d.water)]
 		check(loc_notices.size() == 1 and loc_notices[0] == expected_notice and loc_notices[0].contains("16%") and hold_state.contains("84%"),"i18n hull consistency " + code)
+		loc_v.hit(14.2,true)
+		var expected_wave: String = Catalog.safe_format(L10n.t("sim.notice.wave_impact"),[14])
+		var obj_14: String = Catalog.safe_format(L10n.t("sim.notice.impact"),[14])
+		check(loc_notices.size() == 2 and loc_notices[1] == expected_wave and expected_wave != obj_14 and loc_notices[1].contains("14%") and Voyage.hull_percent(float(loc_v.d.hull)) == 70,"i18n wave_impact consistency " + code)
+		check(loc_v.upgrade("rod",true) and loc_v.rank("rod") == 1,"i18n rod part upgrade " + code)
+		var rod_info: Array = Catalog.UPGRADES["rod"]
+		var expected_up: String = Catalog.safe_format(L10n.t("sim.log.upgrade"),[str(rod_info[0]),1])
+		var expected_log: String = Catalog.safe_format(L10n.t("sim.log.stamp"),[loc_v.sky.day,loc_v.sky.clock_text(),expected_up])
+		check(loc_notices.size() == 3 and loc_notices[2] == expected_up and not loc_notices[2].contains(loc_v.sky.clock_text()),"i18n upgrade notice without stamp " + code)
+		check(Voyage.journal_text(str(loc_v.d.log[0])) == expected_log and expected_log != expected_up,"i18n upgrade log keeps stamp " + code)
 	L10n.apply(prev_locale)
 
 func _test_repair_threshold() -> void:
@@ -243,3 +257,170 @@ func _test_repair_threshold() -> void:
 	check(Voyage.hull_percent(float(hull99.d.hull)) == 99,"hull 99.4 shows 99")
 	hull99.inventory("repair")
 	check(int(hull99.d.kits) == 1 and float(hull99.d.hull) == 100.0 and float(hull99.d.motor) == 100.0 and hull99_notices.is_empty(),"repair works when hull shows 99 and motor 100")
+
+func _test_bail_water() -> void:
+	var v := Voyage.new(87,false)
+	v.d.water = 0.0
+	v.d.energy = 80.0
+	v.inventory("bail")
+	check(float(v.d.water) == 0.0 and is_equal_approx(float(v.d.energy),80.0),"dry bail does not spend energy")
+
+	v.d.water = 40.0
+	v.d.energy = 80.0
+	v.inventory("bail")
+	check(is_equal_approx(float(v.d.water),5.0) and is_equal_approx(float(v.d.energy),72.0),"wet bail drains 35 water and costs 8 energy")
+	v.inventory("bail")
+	check(float(v.d.water) == 0.0 and is_equal_approx(float(v.d.energy),64.0),"second wet bail dries hull and costs 8 energy")
+	v.inventory("bail")
+	check(float(v.d.water) == 0.0 and is_equal_approx(float(v.d.energy),64.0),"bail after drying spends no energy")
+
+	var c := Voyage.new(88,true)
+	c.d.water = 40.0
+	c.d.energy = 80.0
+	c.inventory("bail")
+	check(is_equal_approx(float(c.d.water),5.0) and is_equal_approx(float(c.d.energy),80.0),"creative wet bail is free")
+	c.d.water = 0.0
+	c.inventory("bail")
+	check(float(c.d.water) == 0.0 and is_equal_approx(float(c.d.energy),80.0),"creative dry bail leaves energy intact")
+
+func _test_full_drum_salvage() -> void:
+	var v := Voyage.new(89,false)
+	var notices: Array[String] = []
+	v.notice.connect(func(text: String) -> void: notices.append(text))
+	var tank_full_msg: String = L10n.t("sim.notice.tank_full")
+	check(tank_full_msg != "sim.notice.tank_full","tank_full l10n key resolves")
+
+	var drum := {"id":"qa-drum-1","kind":"drum"}
+	v.d.fuel = 100.0
+	var xp0: int = int(v.d.xp)
+	var log0: int = v.d.log.size()
+	check(not v.salvage(drum),"full tank refuses drum at 100")
+	check(not v.d.used.has(drum.id) and is_equal_approx(float(v.d.fuel),100.0) and int(v.d.xp) == xp0 and v.d.log.size() == log0,"full tank drum not consumed and grants no reward")
+	check(notices.size() == 1 and notices[0] == tank_full_msg,"full tank emits tank_full notice")
+
+	notices.clear()
+	v.d.fuel = 99.9
+	check(not v.salvage(drum),"99.9 fuel shown as 100% refuses drum")
+	check(not v.d.used.has(drum.id) and is_equal_approx(float(v.d.fuel),99.9) and int(v.d.xp) == xp0 and v.d.log.size() == log0,"99.9 fuel drum stays available with no reward")
+	check(notices.size() == 1 and notices[0] == tank_full_msg,"99.9 fuel emits tank_full notice")
+
+	check(v.upgrade("tank",false) and v.max_fuel() == 145,"tank upgrade raises max_fuel to 145")
+	notices.clear()
+	xp0 = int(v.d.xp)
+	log0 = v.d.log.size()
+	v.d.fuel = float(v.max_fuel())
+	check(not v.salvage(drum) and not v.d.used.has(drum.id) and int(v.d.xp) == xp0 and v.d.log.size() == log0,"upgraded full tank refuses drum without reward")
+	check(notices.size() == 1 and notices[0] == tank_full_msg,"upgraded full tank emits tank_full notice")
+
+	notices.clear()
+	v.d.fuel = float(v.max_fuel()) - 0.1
+	check(not v.salvage(drum) and not v.d.used.has(drum.id) and int(v.d.xp) == xp0 and v.d.log.size() == log0,"upgraded tank near-full rounded 100% refuses drum")
+	check(notices.size() == 1 and notices[0] == tank_full_msg,"upgraded tank near-full emits tank_full notice")
+
+	notices.clear()
+	v.d.fuel = 99.9
+	check(v.salvage(drum),"same drum can be salvaged once upgraded tank has room")
+	check(v.d.used.has(drum.id) and is_equal_approx(float(v.d.fuel),145.0) and int(v.d.xp) == xp0 + 15,"salvaged drum refills fuel, marks used, and grants XP")
+	check(notices.size() == 1 and notices[0] == L10n.t("sim.log.salvage_drum"),"salvaged drum emits drum notice")
+
+	var v2 := Voyage.new(90,false)
+	var drum2 := {"id":"qa-drum-2","kind":"drum"}
+	v2.d.fuel = 40.0
+	check(v2.salvage(drum2) and v2.d.used.has(drum2.id) and is_equal_approx(float(v2.d.fuel),100.0),"base tank with room salvages drum")
+
+func _test_pilot_engine_shutdown(b: Skiff) -> void:
+	var v := Voyage.new(91,false)
+	b.field = v.field
+	v.d.gear["pilot"] = 1
+	v.d.fuel = 0.0
+	v.d.motor = 100.0
+	b.engine = true
+	b.throttle = 0.0
+	v.pilot = true
+	v.step(0.1,b)
+	check(not b.engine and not v.pilot,"step turns off engine and pilot when fuel is zero")
+
+	v.d.fuel = 0.001
+	v.d.motor = 100.0
+	b.engine = true
+	b.throttle = 1.0
+	v.pilot = true
+	v.step(0.1,b)
+	check(float(v.d.fuel) <= 0.0 and not b.engine and not v.pilot,"step turns off engine and pilot when fuel runs dry")
+
+	v.d.fuel = 80.0
+	v.d.motor = 0.0
+	b.engine = true
+	b.throttle = 0.0
+	v.pilot = true
+	v.step(0.1,b)
+	check(not b.engine and not v.pilot,"step turns off engine and pilot when motor is zero")
+
+	var c := Voyage.new(92,true)
+	b.field = c.field
+	c.d.gear["pilot"] = 1
+	c.d.fuel = 0.0
+	c.d.motor = 0.0
+	b.engine = true
+	b.throttle = 0.0
+	c.pilot = true
+	c.step(0.1,b)
+	check(b.engine and c.pilot,"creative step keeps engine and pilot active at zero fuel and motor")
+
+func _test_restore_stalled_slot(save: SlotStore, b: Skiff) -> void:
+	var copy_store := SlotStore.new(save.folder.path_join("restore-stalled"))
+	var src := Voyage.new(93,false)
+	b.field = src.field
+	b.engine = true
+	var base: Dictionary = copy_store.snapshot(src,b)
+
+	var fuel_copy: Dictionary = base.duplicate(true)
+	fuel_copy["engine"] = true
+	fuel_copy["fuel"] = 0.0
+	fuel_copy["motor"] = 100.0
+	fuel_copy["creative"] = false
+	check(copy_store.write(1,fuel_copy),"write legacy zero-fuel slot copy")
+	var loaded_fuel: Dictionary = copy_store.read(1)
+	check(not loaded_fuel.is_empty() and int(loaded_fuel.version) == SlotStore.VERSION and bool(loaded_fuel.engine),"zero-fuel slot copy keeps v1 format and raw engine flag")
+	b.engine = true
+	var restored_fuel: Voyage = copy_store.restore(loaded_fuel,1,b)
+	check(not b.engine and not restored_fuel.pilot,"restore turns off engine and pilot on zero-fuel legacy slot")
+	check(bool(loaded_fuel.engine) and bool(copy_store.read(1).engine),"restore does not mutate source data or file on zero-fuel slot")
+
+	var motor_copy: Dictionary = base.duplicate(true)
+	motor_copy["engine"] = true
+	motor_copy["fuel"] = 80.0
+	motor_copy["motor"] = 0.0
+	motor_copy["creative"] = false
+	check(copy_store.write(2,motor_copy),"write legacy zero-motor slot copy")
+	var loaded_motor: Dictionary = copy_store.read(2)
+	b.engine = true
+	var restored_motor: Voyage = copy_store.restore(loaded_motor,2,b)
+	check(not b.engine and not restored_motor.pilot,"restore turns off engine and pilot on zero-motor legacy slot")
+	check(bool(loaded_motor.engine) and bool(copy_store.read(2).engine),"restore does not mutate source data or file on zero-motor slot")
+
+	var healthy_copy: Dictionary = base.duplicate(true)
+	healthy_copy["engine"] = true
+	healthy_copy["fuel"] = 80.0
+	healthy_copy["motor"] = 80.0
+	healthy_copy["creative"] = false
+	b.engine = false
+	var restored_ok: Voyage = copy_store.restore(healthy_copy,1,b)
+	check(b.engine and not restored_ok.pilot,"restore keeps engine on when fuel and motor are positive")
+
+	var off_copy: Dictionary = healthy_copy.duplicate(true)
+	off_copy["engine"] = false
+	b.engine = true
+	var restored_off: Voyage = copy_store.restore(off_copy,1,b)
+	check(not b.engine and not restored_off.pilot,"restore respects saved engine off state")
+
+	var creative_copy: Dictionary = base.duplicate(true)
+	creative_copy["engine"] = true
+	creative_copy["fuel"] = 0.0
+	creative_copy["motor"] = 0.0
+	creative_copy["creative"] = true
+	check(copy_store.write(3,creative_copy),"write creative zero-fuel slot copy")
+	var loaded_creative: Dictionary = copy_store.read(3)
+	b.engine = false
+	var restored_creative: Voyage = copy_store.restore(loaded_creative,3,b)
+	check(b.engine and not restored_creative.pilot,"restore keeps creative engine on at zero fuel and motor")

@@ -142,6 +142,13 @@ static func icon(c: CanvasItem, id: String, at: Vector2, size := 20., col := PAP
 			for i in 8:
 				var n := Vector2.UP.rotated(i*TAU/8.)
 				c.draw_line(n*7.0,n*10.5,col,3.,true)
+		"wrench":
+			c.draw_arc(Vector2(4.2,-4.2),5.2,2.772,5.04,12,col,w,true)
+			c.draw_arc(Vector2(4.2,-4.2),5.2,-.327,1.941,12,col,w,true)
+			stroke(c,[5.87,-9.12,2.36,-5.61,5.61,-2.36,9.12,-5.87],col,w)
+			stroke(c,[-.65,-2.32,-8.69,5.71],col,w)
+			stroke(c,[2.32,.65,-5.71,8.69],col,w)
+			c.draw_arc(Vector2(-7.2,7.2),2.1,.785,3.927,10,col,w,true)
 		"sound","silent":
 			stroke(c,[-10,-3,-6,-3,-1,-8,-1,8,-6,3,-10,3,-10,-3],col,w)
 			if id=="sound":
@@ -168,6 +175,28 @@ static func icon(c: CanvasItem, id: String, at: Vector2, size := 20., col := PAP
 			stroke(c,[-8,-2,1,-2,4,1,4,6,8,6,8,-4,5,-7],col,w)
 		"hull":
 			stroke(c,[0,-10,8,-7,8,1,6,6,0,10,-6,6,-8,1,-8,-7,0,-10],col,w)
+		"hull_damage":
+			stroke(c,[0,-10,8,-7,8,1,6,6,0,10,-6,6,-8,1,-8,-7,0,-10],col,w)
+			stroke(c,[1.5,-9.4,-2.8,-2.5,2.8,.5,-1.2,9.2],col,w)
+		"food":
+			stroke(c,[-8.5,-10,-8.5,-2.5,-7,-1,-3,-1,-1.5,-2.5,-1.5,-10],col,w)
+			stroke(c,[-5,-10,-5,10],col,w)
+			stroke(c,[8,10,8,-10,5.5,-8.5,3.5,-4.5,3.5,1.5,8,1.5],col,w)
+		"drink":
+			c.draw_arc(Vector2(0,3.2),6.6,-.524,3.665,22,col,w,true)
+			stroke(c,[-5.72,-.1,0,-10,5.72,-.1],col,w)
+			c.draw_arc(Vector2(0,3.2),3.2,1.9,2.9,8,col,1.5,true)
+		"energy":
+			stroke(c,[1.5,-1,2.5,-10,-7.5,1,-1.5,1,-2.5,10,7.5,-1,1.5,-1],col,w)
+		"temp":
+			c.draw_arc(Vector2(-2,-7.6),2.4,PI,TAU,10,col,w,true)
+			stroke(c,[-4.4,-7.6,-4.4,1.28],col,w)
+			stroke(c,[.4,-7.6,.4,1.28],col,w)
+			c.draw_arc(Vector2(-2,5.2),4.6,-1.022,4.164,18,col,w,true)
+			c.draw_circle(Vector2(-2,5.2),1.8,col)
+			stroke(c,[3.8,-7,7.2,-7],col,w)
+			stroke(c,[3.8,-3.5,6.4,-3.5],col,w)
+			stroke(c,[3.8,0,7.2,0],col,w)
 		"radio":
 			stroke(c,[-9,-4,9,-4,9,8,-9,8,-9,-4,6,-10],col,w)
 			c.draw_arc(Vector2(4,2),2.8,0,TAU,12,col,w,true)

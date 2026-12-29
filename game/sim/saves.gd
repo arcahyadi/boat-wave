@@ -369,6 +369,7 @@ func restore(data: Dictionary, slot: int, b: Skiff) -> Voyage:
 	var p: Array = data.pose
 	b.field = f
 	b.engine = data.engine
+	v.sync_engine(b)
 	b.set_lamps(data.lamps)
 	v.fit(b)
 	b.reset_glass(data.get("glass",data.wipers and b.model_id==0),data.wipers)

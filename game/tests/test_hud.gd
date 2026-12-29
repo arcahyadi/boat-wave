@@ -62,6 +62,9 @@ func _collect_items(view: Dictionary) -> Array:
 		items.append({"name": "fish", "rect": view.fish.rect})
 	if not view.sighting.is_empty():
 		items.append({"name": "sighting", "rect": view.sighting.bounds})
+	var vitals: Dictionary = view.get("vitals", {})
+	if not vitals.is_empty():
+		items.append({"name": "vitals", "rect": vitals.rect})
 	for bar: Dictionary in view.bars:
 		items.append({"name": "bar:" + str(bar.kind), "rect": bar.rect})
 	return items
@@ -292,11 +295,14 @@ func _run_suite() -> bool:
 	if nav_regions.size() == 2:
 		var nav_top: Rect2 = nav_regions[0]
 		app.hud.tap(2, nav_top.get_center(), true)
+		check(app.page == "", "compass waits for release")
+		app.hud.tap(2, nav_top.get_center(), false)
 		check(app.page == "nav", "tapping compass opens nav")
 		app.ui.show_page("", false)
 		app.hud.compute_layout()
 		var nav_bottom: Rect2 = app.hud.regions["nav"][1]
 		app.hud.tap(2, nav_bottom.get_center(), true)
+		app.hud.tap(2, nav_bottom.get_center(), false)
 		check(app.page == "nav", "tapping telemetry opens nav")
 		app.ui.show_page("", false)
 	v.fishing = "wait"
@@ -308,11 +314,14 @@ func _run_suite() -> bool:
 	if cast_regions.size() == 2:
 		var cast_panel: Rect2 = cast_regions[1]
 		app.hud.tap(3, cast_panel.get_center(), true)
+		check(v.fishing == "wait", "touching the waiting panel keeps the line out")
+		app.hud.tap(3, cast_panel.get_center(), false)
 		check(v.fishing == "", "tapping fish panel dispatches cast")
 		v.fishing = "wait"
 		app.hud.compute_layout()
 		var cast_btn: Rect2 = app.hud.regions["cast"][0]
 		app.hud.tap(3, cast_btn.get_center(), true)
+		app.hud.tap(3, cast_btn.get_center(), false)
 		check(v.fishing == "", "tapping cast button dispatches cast")
 	app.prefs.touch = false
 	app.prefs.music = 5
@@ -459,12 +468,38 @@ func _run_suite() -> bool:
 		_verify_view(stag + "/fish-result", app.hud.compute_layout())
 
 	# Short portrait with touch + radar: fish panel and collect/active bars clear radar and top buttons.
+	var sp_saved_d: Dictionary = v.d.duplicate(true)
+	var sp_saved_rogue: float = v.field.rogue_time
+	var sp_saved_engine: bool = b.engine
+	var sp_saved_nearest: Dictionary = app.world.nearest.duplicate()
+	var sp_saved_toast: String = app.hud.toast
+	var sp_saved_toast_t: float = app.hud.toast_time
 	app.prefs.touch = true
 	await _apply_view(Vector2i(540, 960), 0., 120., 0., 117.)
+	v.d.creative = false
+	v.d.food = 39.
+	v.d.drink = 81.
+	v.d.energy = 82.
+	v.d.temp = 36.8
+	v.d.fuel = 50.
+	v.d.water = 42.
+	v.d.motor = 100.
+	v.d.gear["radar"] = 1
+	b.engine = false
+	v.pilot = false
+	app.hud.toast_time = 0.
+	app.hud.toast = ""
+	app.world.nearest = {"id": "start", "kind": "crate"}
+	v.field.trigger_rogue(Vector2(b.position.x, b.position.z), Vector2.DOWN)
 	v.fishing = "bite"
 	var sp_fish: Dictionary = app.hud.compute_layout()
 	_verify_view("short-port-510/fish-bite", sp_fish)
 	check(not sp_fish.radar.is_empty() and not sp_fish.fish.is_empty(), "short portrait keeps both radar and fish visible")
+	check(not _find_bar(sp_fish, "wave").is_empty(), "short-port-510/fish-bite keeps wave warning")
+	v.field.rogue_time = -1.
+	var sp_fish_surv: Dictionary = app.hud.compute_layout()
+	_verify_view("short-port-510/fish-bite-survival", sp_fish_surv)
+	check(not _find_bar(sp_fish_surv, "survival").is_empty(), "short-port-510/fish-bite keeps survival warning")
 	v.fishing = "wait"
 	v.fish_total = 4.0
 	v.fish_time = 2.0
@@ -474,18 +509,54 @@ func _run_suite() -> bool:
 	if sp_cast.size() == 2:
 		var sp_panel: Rect2 = sp_cast[1]
 		app.hud.tap(19, sp_panel.get_center(), true)
+		app.hud.tap(19, sp_panel.get_center(), false)
 		check(v.fishing == "", "short portrait fish panel touch dispatches cast")
 	v.fishing = "result"
 	_verify_view("short-port-510/fish-result", app.hud.compute_layout())
 	v.fishing = ""
 	b.engine = false
 	app.world.nearest = {"id": "start", "kind": "crate"}
-	_verify_view("short-port-510/crisis", app.hud.compute_layout())
+	v.field.trigger_rogue(Vector2(b.position.x, b.position.z), Vector2.DOWN)
+	var sp_crisis: Dictionary = app.hud.compute_layout()
+	_verify_view("short-port-510/crisis", sp_crisis)
+	check(not _find_bar(sp_crisis, "wave").is_empty(), "short-port-510/crisis keeps wave warning")
+	check(not _find_bar(sp_crisis, "collect").is_empty(), "short-port-510/crisis keeps collect bar")
+	v.field.rogue_time = -1.
+	var sp_crisis_surv: Dictionary = app.hud.compute_layout()
+	_verify_view("short-port-510/crisis-survival", sp_crisis_surv)
+	check(not _find_bar(sp_crisis_surv, "survival").is_empty(), "short-port-510/crisis keeps survival warning")
+	check(not _find_bar(sp_crisis_surv, "collect").is_empty(), "short-port-510/crisis-survival keeps collect bar")
 	await _apply_view(Vector2i(540, 960), 0., 155., 0., 152.)
 	v.fishing = "bite"
 	_verify_view("short-port-440/fish-bite", app.hud.compute_layout())
 	v.fishing = ""
 	_verify_view("short-port-440/crisis", app.hud.compute_layout())
+	await _apply_view(Vector2i(540, 960), 0., 175., 0., 172.)
+	v.d.food = 39.
+	v.d.water = 42.
+	v.d.gear["radar"] = 1
+	b.engine = false
+	v.pilot = false
+	v.field.rogue_time = -1.
+	app.world.nearest = {"id": "start", "kind": "crate"}
+	v.fishing = "bite"
+	var sp400_fish: Dictionary = app.hud.compute_layout()
+	_verify_view("short-port-400/fish-bite", sp400_fish)
+	check(not sp400_fish.fish.is_empty(), "short-port-400 keeps fish panel visible")
+	if not sp400_fish.fish.is_empty():
+		var sp400_frect: Rect2 = sp400_fish.fish.rect
+		check(sp400_frect.size.y >= 44., "short-port-400 keeps fish panel height >= 44")
+	v.fishing = ""
+	var sp400_crisis: Dictionary = app.hud.compute_layout()
+	_verify_view("short-port-400/crisis", sp400_crisis)
+	check(not _find_bar(sp400_crisis, "collect").is_empty(), "short-port-400 keeps collect bar visible")
+	v.d = sp_saved_d
+	v.field.rogue_time = sp_saved_rogue
+	b.engine = sp_saved_engine
+	v.fishing = ""
+	app.world.nearest = sp_saved_nearest
+	app.hud.toast = sp_saved_toast
+	app.hud.toast_time = sp_saved_toast_t
 
 	# Touch hit testing preserved on narrow reachable landscape (620x700 -> ~629x630).
 	app.prefs.touch = true
@@ -505,12 +576,14 @@ func _run_suite() -> bool:
 	if nl_nav.size() == 2:
 		var nl_cbox: Rect2 = nl_nav[0]
 		app.hud.tap(20, nl_cbox.get_center(), true)
+		app.hud.tap(20, nl_cbox.get_center(), false)
 		check(app.page == "nav", "narrow landscape compass tap opens nav")
 		app.ui.show_page("", false)
 	app.hud.compute_layout()
 	if nl_journal.size() == 1:
 		var nl_acc: Rect2 = app.hud.regions["journal"][0]
 		app.hud.tap(21, nl_acc.get_center(), true)
+		app.hud.tap(21, nl_acc.get_center(), false)
 		check(app.page == "journal", "narrow landscape account tap opens journal")
 		app.ui.show_page("", false)
 	app.hud.compute_layout()
@@ -706,5 +779,533 @@ func _run_suite() -> bool:
 			printerr("FAIL hull_percent raw=", h_val, " got_pct=", got_pct, " exp_pct=", exp_pct, " ratio=", got_ratio)
 	check(hull_ok, "telemetry hull_pct matches Voyage.hull_percent while hull keeps continuous ratio")
 	v.d.hull = 100.
+	_test_survival_warnings()
+	await _test_survival_bar_layout()
+	await _test_survival_banner_tap()
+	await _test_bail_button()
+	await _test_vitals_and_header()
+	await _test_touch_intent()
 	app.hud.release()
 	return true
+
+func _touch(id: int, point: Vector2, down: bool, canceled := false) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = id
+	event.position = point
+	event.pressed = down
+	event.canceled = canceled
+	app._input(event)
+
+func _drag(id: int, point: Vector2, delta: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = id
+	event.position = point
+	event.relative = delta
+	app._input(event)
+
+func _test_touch_intent() -> void:
+	app.prefs.touch = true
+	var hud: WheelHUD = app.hud
+	var v: Voyage = app.voyage
+	for size: Vector2i in [Vector2i(540, 960), Vector2i(960, 540)]:
+		await _apply_view(size)
+		v.fishing = "wait"
+		v.fish_time = 4.
+		v.fish_total = 4.
+		var view := hud.compute_layout()
+		for box: Rect2 in [view.cbox.rect, view.telemetry.rect, view.account.rect, view.fish.rect]:
+			var p := box.get_center()
+			app.camera.orbit = 0.
+			_touch(1, p, true)
+			_drag(1, p + Vector2(4, 0), Vector2(4, 0))
+			check(app.page == "" and app.camera.orbit == 0., "panel ignores finger jitter")
+			_drag(1, p + Vector2(18, 0), Vector2(14, 0))
+			check(app.camera.orbit < 0., "panel drag rotates camera")
+			_drag(1, p, Vector2(-18, 0))
+			_touch(1, p, false)
+			check(app.page == "" and v.fishing == "wait", "returning drag never taps panel")
+		var speed: Vector2 = view.telemetry.rect.get_center()
+		_touch(1, speed, true)
+		_touch(1, speed, false, true)
+		check(app.page == "", "canceled tap does not open instruments")
+		app.camera.desired = .3
+		_touch(1, speed, true)
+		_touch(2, speed + Vector2(30, 0), true)
+		_drag(2, speed + Vector2(85, 0), Vector2(55, 0))
+		_touch(2, speed + Vector2(85, 0), false)
+		_touch(1, speed, false)
+		check(app.page == "" and app.camera.desired > .5, "pinch on telemetry cancels tap")
+		_touch(1, speed, true)
+		app._resize()
+		_touch(1, speed, false)
+		check(app.page == "" and hud.view_touches.is_empty(), "resize cancels a pending tap")
+		hud.compute_layout()
+		_touch(1, speed, true)
+		_touch(1, speed + Vector2(3, 2), false)
+		check(app.page == "nav", "small release drift still counts as a tap")
+		app.ui.show_page("", false)
+
+	var panel: Vector2 = hud.compute_layout().fish.rect.get_center()
+	_touch(1, panel, true)
+	v.fish_step(v.fish_time)
+	_touch(1, panel, false)
+	check(v.fishing == "bite", "releasing an earlier touch never strikes a new bite")
+	v.target = 1.
+	_touch(1, panel, true)
+	check(v.fishing == "", "a mistimed strike resolves immediately on press")
+	_touch(1, panel, false)
+
+	var sc := hud.stick_center
+	app.boat.engine = true
+	v.fishing = ""
+	v.pilot = true
+	_touch(3, sc + Vector2(4, 0), true)
+	app._physics_process(1. / 60.)
+	check(v.pilot and app.controls.move() == Vector2.ZERO, "small stick drift keeps pilot")
+	_drag(3, sc + Vector2(6, -8), Vector2(2, -8))
+	v.pilot = false
+	v.fishing = "wait"
+	v.fish_time = 4.
+	app._physics_process(1. / 60.)
+	check(v.fishing == "wait" and app.boat.command == Vector2.ZERO, "radial deadzone keeps fishing")
+	_drag(3, sc + Vector2(0, -32.5), Vector2(-6, -24.5))
+	app._physics_process(1. / 60.)
+	check(v.fishing == "" and is_equal_approx(app.boat.command.y, .5), "half stick cancels fishing")
+	v.pilot = true
+	_drag(3, sc + Vector2(60, -80), Vector2(60, -47.5))
+	app._physics_process(1. / 60.)
+	check(not v.pilot and app.boat.command.is_equal_approx(Vector2(.6, .8)), "full diagonal takes over pilot")
+	_touch(3, sc, false, true)
+	check(app.controls.virtual == Vector2.ZERO and hud.stick_id == -42, "cancel releases steering")
+
+	app.prefs.touch = false
+	await _apply_view(Vector2i(1280, 720))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = hud.compute_layout().telemetry.rect.get_center()
+	click.pressed = true
+	app._input(click)
+	check(app.page == "", "left mouse press waits for release")
+	click.pressed = false
+	app._input(click)
+	check(app.page == "nav", "left mouse click opens instruments")
+	app.ui.show_page("", false)
+
+func _warn_voyage(overrides: Dictionary = {}, region := 0) -> Voyage:
+	var voyage := Voyage.new(1, false)
+	voyage.sky.region = region
+	for k: String in overrides:
+		voyage.d[k] = overrides[k]
+	return voyage
+
+func _test_survival_warnings() -> void:
+	var hud: WheelHUD = app.hud
+	var keys: Array[String] = [
+		"hud.warn.fuel", "hud.warn.engine", "hud.warn.cold", "hud.warn.freezing",
+		"hud.warn.hunger", "hud.warn.thirst", "hud.warn.tired", "hud.warn.water"
+	]
+	for key: String in keys:
+		check(L10n.t(key) != key, "warning l10n key resolves: " + key)
+
+	var w_fuel: String = L10n.t("hud.warn.fuel")
+	var w_engine: String = L10n.t("hud.warn.engine")
+	var w_cold: String = L10n.t("hud.warn.cold")
+	var w_freezing: String = L10n.t("hud.warn.freezing")
+	var w_hunger: String = L10n.t("hud.warn.hunger")
+	var w_thirst: String = L10n.t("hud.warn.thirst")
+	var w_tired: String = L10n.t("hud.warn.tired")
+
+	check(hud._survival_warning(_warn_voyage()) == "", "healthy state has no survival warning")
+	check(
+		hud._survival_warning(_warn_voyage({
+			"creative": true, "fuel": 0.0, "motor": 0.0, "water": 60.0,
+			"food": 0.0, "drink": 0.0, "energy": 0.0, "temp": 33.0
+		}, 2)) == "",
+		"creative suppresses all survival warnings"
+	)
+
+	check(hud._survival_warning(_warn_voyage({"temp": 35.0}, 2)) == "", "temp 35.0 is safe")
+	check(hud._survival_warning(_warn_voyage({"temp": 36.8}, 2)) == "", "temp 36.8 is safe")
+	check(hud._survival_warning(_warn_voyage({"temp": 34.9}, 2)) == w_cold, "temp 34.9 shows early cold warning")
+	check(hud._survival_warning(_warn_voyage({"temp": 34.0}, 2)) == w_cold, "temp 34.0 shows early cold warning")
+	check(hud._survival_warning(_warn_voyage({"temp": 33.9}, 2)) == w_freezing, "temp 33.9 shows freezing damage warning")
+	check(hud._survival_warning(_warn_voyage({"temp": 33.0}, 2)) == w_freezing, "temp 33.0 shows freezing damage warning")
+
+	var heated: Voyage = _warn_voyage({"temp": 34.5}, 2)
+	check(heated.is_cold_exposed(), "polar sea without heater is cold exposed")
+	check(heated.upgrade("heater", false), "installing heater upgrade succeeds")
+	check(not heated.is_cold_exposed(), "heater removes cold exposure in polar sea")
+	check(hud._survival_warning(heated) == "", "temp 34.5 hides early cold warning after installing heater")
+	heated.d["temp"] = 33.5
+	check(hud._survival_warning(heated) == w_freezing, "temp < 34 keeps freezing damage warning while warming with heater")
+
+	var left_polar: Voyage = _warn_voyage({"temp": 34.5}, 2)
+	check(hud._survival_warning(left_polar) == w_cold, "temp 34.5 warns in polar sea before leaving")
+	left_polar.sky.region = 0
+	check(not left_polar.is_cold_exposed(), "leaving polar sea removes cold exposure")
+	check(hud._survival_warning(left_polar) == "", "temp 34.5 hides early cold warning after leaving polar sea")
+	left_polar.d["temp"] = 33.5
+	check(hud._survival_warning(left_polar) == w_freezing, "temp < 34 keeps freezing damage warning while warming outside polar sea")
+	left_polar.d["temp"] = 34.5
+	left_polar.d["food"] = 18.0
+	check(hud._survival_warning(left_polar) == w_hunger, "non-exposed 34.5 does not mask hunger warning")
+
+	check(hud._survival_warning(_warn_voyage({"fuel": 0.0})) == w_fuel, "fuel 0 shows fuel warning")
+	check(hud._survival_warning(_warn_voyage({"motor": 0.0})) == w_engine, "motor 0 shows engine damage warning")
+	check(hud._survival_warning(_warn_voyage({"water": 25.0})) == "", "water 25.0 is below warning threshold")
+	check(hud._survival_warning(_warn_voyage({"water": 42.0})) == Catalog.safe_format(L10n.t("hud.warn.water"), [42]), "standalone water warning formats percentage")
+	var fuel_and_water: String = hud._survival_warning(_warn_voyage({"fuel": 0.0, "water": 42.0}))
+	check(fuel_and_water.contains(w_fuel), "fuel 0 stays visible when water > 25")
+	var motor_and_water: String = hud._survival_warning(_warn_voyage({"motor": 0.0, "water": 42.0}))
+	check(motor_and_water.contains(w_engine), "motor 0 stays visible when water > 25")
+
+	check(hud._survival_warning(_warn_voyage({"food": 24.0, "drink": 24.0})) == "", "food and drink at 24.0 are safe")
+	check(hud._survival_warning(_warn_voyage({"food": 23.5})) == w_hunger, "food < 24 shows hunger warning")
+	check(hud._survival_warning(_warn_voyage({"drink": 23.5})) == w_thirst, "drink < 24 shows thirst warning")
+	check(hud._survival_warning(_warn_voyage({"food": 10.0, "drink": 18.0})) == w_hunger, "lower food wins over higher drink when both < 24")
+	check(hud._survival_warning(_warn_voyage({"food": 18.0, "drink": 10.0})) == w_thirst, "lower drink wins over higher food when both < 24")
+	check(hud._survival_warning(_warn_voyage({"energy": 15.0})) == "", "energy 15.0 is safe")
+	check(hud._survival_warning(_warn_voyage({"energy": 14.5})) == w_tired, "energy < 15 shows tired warning")
+
+func _find_bar(view: Dictionary, kind: String) -> Dictionary:
+	for bar: Dictionary in view.bars:
+		if str(bar.get("kind", "")) == kind:
+			return bar
+	return {}
+
+func _test_survival_bar_layout() -> void:
+	var v: Voyage = app.voyage
+	var b: Skiff = app.boat
+	var saved_locale: String = L10n.current
+	var saved_touch: bool = bool(app.prefs.touch)
+	var saved_radar: int = int(v.d.gear.get("radar", 0))
+	L10n.apply("id")
+	v.d.creative = false
+	v.d.gear["radar"] = 1
+	v.d.food = 100.
+	v.d.drink = 100.
+	v.d.energy = 100.
+	v.d.temp = 36.8
+	v.d.hull = 100.
+	v.d.water = 42.
+	v.field.rogue_time = -1.
+	v.fishing = ""
+	b.engine = false
+	v.pilot = false
+	app.world.nearest = {}
+	app.prefs.music = 0
+	app.hud.toast_time = 0.
+	app.hud.toast = ""
+	app.ui.show_page("", false)
+	var water_warn: String = Catalog.safe_format(L10n.t("hud.warn.water"), [42])
+	var cases: Array = [
+		{"name": "fuel", "fuel": 0.0, "motor": 100.0, "expected": L10n.t("hud.warn.fuel")},
+		{"name": "motor", "fuel": 100.0, "motor": 0.0, "expected": L10n.t("hud.warn.engine")},
+	]
+	for item: Dictionary in cases:
+		var cname: String = str(item.name)
+		var expected: String = str(item.expected)
+		v.d.fuel = float(item.fuel)
+		v.d.motor = float(item.motor)
+
+		app.prefs.touch = false
+		await _apply_view(Vector2i(1280, 720))
+		var wide_view: Dictionary = app.hud.compute_layout()
+		_verify_view("survival-wide-" + cname, wide_view)
+		var wide_bar: Dictionary = _find_bar(wide_view, "survival")
+		var wide_text: String = str(wide_bar.get("text", ""))
+		var wide_hold: Array = app.hud.regions.get("hold", [])
+		check(not wide_bar.is_empty() and str(wide_bar.get("cmd", "")) == "hold" and wide_bar.get("rect") in wide_hold, "wide survival bar keeps hold command for " + cname)
+		check(wide_text.contains(expected) and wide_text.contains(water_warn), "wide survival bar keeps full " + cname + " and water warning")
+
+		app.prefs.touch = true
+		await _apply_view(Vector2i(320, 568), 50., 28., 50., 20.)
+		var narrow_view: Dictionary = app.hud.compute_layout()
+		_verify_view("survival-narrow-" + cname, narrow_view)
+		var narrow_bar: Dictionary = _find_bar(narrow_view, "survival")
+		var narrow_text: String = str(narrow_bar.get("text", ""))
+		var narrow_hold: Array = app.hud.regions.get("hold", [])
+		check(not narrow_bar.is_empty() and str(narrow_bar.get("cmd", "")) == "hold" and narrow_bar.get("rect") in narrow_hold, "narrow survival bar keeps hold command for " + cname)
+		check(narrow_text == expected, "narrow survival bar prioritizes full " + cname + " warning over water")
+
+	v.d.fuel = 100.
+	v.d.motor = 100.
+	v.d.water = 0.
+	v.d.gear["radar"] = saved_radar
+	b.engine = true
+	app.prefs.touch = saved_touch
+	L10n.apply(saved_locale)
+
+func _test_survival_banner_tap() -> void:
+	var v: Voyage = app.voyage
+	var b: Skiff = app.boat
+	var saved_touch: bool = bool(app.prefs.touch)
+	var saved_region: int = int(v.sky.region)
+	var had_heater: bool = v.d.gear.has("heater")
+	var saved_heater: int = int(v.d.gear.get("heater", 0))
+	app.prefs.touch = true
+	await _apply_view(Vector2i(540, 960))
+	v.d.creative = false
+	v.d.food = 100.
+	v.d.drink = 100.
+	v.d.energy = 100.
+	v.d.hull = 100.
+	v.field.rogue_time = -1.
+	v.fishing = ""
+	b.engine = true
+	v.pilot = false
+	app.world.nearest = {}
+	app.prefs.music = 0
+	app.hud.toast_time = 0.
+	app.hud.toast = ""
+	app.ui.show_page("", false)
+
+	var cases: Array = [
+		{"name": "cold-early", "region": 2, "heater": 0, "temp": 34.5, "water": 0.0, "fuel": 100.0, "motor": 100.0, "cmd": "gear"},
+		{"name": "freezing-exposed", "region": 2, "heater": 0, "temp": 33.5, "water": 0.0, "fuel": 100.0, "motor": 100.0, "cmd": "gear"},
+		{"name": "freezing-heated", "region": 2, "heater": 1, "temp": 33.5, "water": 0.0, "fuel": 100.0, "motor": 100.0, "cmd": "hold"},
+		{"name": "freezing-left-polar", "region": 0, "heater": 0, "temp": 33.5, "water": 0.0, "fuel": 100.0, "motor": 100.0, "cmd": "hold"},
+		{"name": "water-over-cold", "region": 2, "heater": 0, "temp": 33.5, "water": 42.0, "fuel": 100.0, "motor": 100.0, "cmd": "hold"},
+		{"name": "fuel-over-cold", "region": 2, "heater": 0, "temp": 33.5, "water": 0.0, "fuel": 0.0, "motor": 100.0, "cmd": "hold"},
+		{"name": "motor-over-cold", "region": 2, "heater": 0, "temp": 33.5, "water": 0.0, "fuel": 100.0, "motor": 0.0, "cmd": "hold"},
+	]
+	for idx: int in cases.size():
+		var c: Dictionary = cases[idx]
+		var cname: String = str(c.name)
+		var expected_cmd: String = str(c.cmd)
+		v.sky.region = int(c.region)
+		v.d.gear["heater"] = int(c.heater)
+		v.d.temp = float(c.temp)
+		v.d.water = float(c.water)
+		v.d.fuel = float(c.fuel)
+		v.d.motor = float(c.motor)
+		var view: Dictionary = app.hud.compute_layout()
+		var bar: Dictionary = _find_bar(view, "survival")
+		var regs: Array = app.hud.regions.get(expected_cmd, [])
+		check(not bar.is_empty() and str(bar.get("cmd", "")) == expected_cmd and bar.get("rect") in regs, cname + " survival bar uses " + expected_cmd)
+		if not bar.is_empty():
+			var bar_rect: Rect2 = bar.rect
+			app.hud.tap(40 + idx, bar_rect.get_center(), true)
+			check(app.page == expected_cmd, cname + " tapping survival bar opens " + expected_cmd)
+			app.ui.show_page("", false)
+
+	v.sky.region = saved_region
+	if had_heater:
+		v.d.gear["heater"] = saved_heater
+	else:
+		v.d.gear.erase("heater")
+	v.d.temp = 36.8
+	v.d.water = 0.
+	v.d.fuel = 100.
+	v.d.motor = 100.
+	app.prefs.touch = saved_touch
+	app.ui.show_page("", false)
+
+func _find_deck_button(command: String) -> DeckButton:
+	for btn: DeckButton in app.ui.buttons:
+		if btn.key == command:
+			return btn
+	return null
+
+func _test_bail_button() -> void:
+	var v: Voyage = app.voyage
+	v.d.creative = false
+	v.d.water = 0.0
+	v.d.energy = 80.0
+	app.ui.show_page("hold", false)
+	await frames(2)
+	var bail_btn: DeckButton = _find_deck_button("item:bail")
+	check(bail_btn != null and bail_btn.disabled, "hold bail button disabled when dry")
+	v.d.water = 20.0
+	app.ui.refresh()
+	await frames(2)
+	bail_btn = _find_deck_button("item:bail")
+	check(bail_btn != null and not bail_btn.disabled, "hold bail button enabled when wet")
+	app.pressed("item:bail")
+	await frames(2)
+	bail_btn = _find_deck_button("item:bail")
+	check(float(v.d.water) == 0.0 and is_equal_approx(float(v.d.energy), 72.0), "pressing hold bail drains water and spends 8 energy")
+	check(bail_btn != null and bail_btn.disabled, "hold bail button disables after bailing dry")
+	v.d.creative = true
+	v.d.water = 40.0
+	v.d.energy = 80.0
+	app.ui.refresh()
+	await frames(2)
+	bail_btn = _find_deck_button("item:bail")
+	check(bail_btn != null and not bail_btn.disabled, "creative hold bail button enabled when wet")
+	app.pressed("item:bail")
+	await frames(2)
+	check(is_equal_approx(float(v.d.water), 5.0) and is_equal_approx(float(v.d.energy), 80.0), "creative hold bail drains water with zero energy cost")
+	v.d.creative = false
+	v.d.water = 0.0
+	v.d.energy = 100.0
+	app.ui.show_page("", false)
+	await frames(1)
+
+func _test_vitals_and_header() -> void:
+	var v: Voyage = app.voyage
+	var b: Skiff = app.boat
+	var saved_d: Dictionary = v.d.duplicate(true)
+	var saved_touch: bool = bool(app.prefs.touch)
+	var saved_music: int = int(app.prefs.music)
+	var saved_region: int = int(v.sky.region)
+	var saved_rogue: float = float(v.field.rogue_time)
+	var saved_guard: float = float(v.guard)
+	var saved_sinking: bool = bool(v.sinking)
+	var saved_engine: bool = bool(b.engine)
+
+	app.prefs.touch = true
+	app.ui.show_page("", false)
+	await _apply_view(Vector2i(540, 960), 0., 32., 0., 24.)
+
+	# Assign exact thresholds after await so physics frames cannot drain needs before compute_layout.
+	v.d.creative = false
+	v.d.cash = 18500
+	v.d.xp = 240
+	v.d.food = 40.
+	v.d.drink = 40.
+	v.d.energy = 24.
+	v.d.temp = 35.
+	v.d.hull = 100.
+	v.d.water = 0.
+	v.d.fuel = 100.
+	v.d.motor = 100.
+	v.d.gear["radar"] = 1
+	v.d.gear.erase("heater")
+	v.sky.region = 0
+	v.field.rogue_time = -1.
+	v.guard = 0.
+	v.sinking = false
+	v.fishing = ""
+	v.pilot = false
+	b.engine = true
+	app.world.nearest = {}
+	app.prefs.music = 0
+	app.hud.toast = ""
+	app.hud.toast_time = 0.
+
+	var base: Dictionary = app.hud.compute_layout()
+	var base_items := _verify_view("b-portrait-safe", base)
+	var base_vitals: Dictionary = base.get("vitals", {})
+	check(base.has("vitals") and base_vitals.is_empty(), "vitals empty at 40/40/24/35 thresholds")
+	var gear_ico := ""
+	for btn: Dictionary in base.buttons:
+		if str(btn.id) == "gear":
+			gear_ico = str(btn.ico)
+	check(gear_ico == "wrench", "gear button keeps id gear with wrench icon")
+	var lvl: String = L10n.t("hud.level") % 3
+	var jregs: Array = app.hud.regions.get("journal", [])
+	check(not _find_item(base_items, "account").is_empty(), "portrait account item present")
+	check(str(base.account.get("total", "")) == Catalog.usd(18500), "portrait account shows cash")
+	check(str(base.account.get("level", "")) == lvl, "portrait account shows level")
+	check(jregs.size() == 1, "portrait registers journal tap region")
+	if jregs.size() == 1:
+		var jrect: Rect2 = jregs[0]
+		app.hud.tap(60, jrect.get_center(), true)
+		app.hud.tap(60, jrect.get_center(), false)
+		check(app.page == "journal", "portrait account tap opens journal")
+		app.ui.show_page("", false)
+
+	var cases: Array = [
+		["food", 39.99, 0, "39%", false],
+		["food", 39.0, 0, "39%", false],
+		["food", 0.1, 0, "1%", false],
+		["food", 0.0, 0, "0%", true],
+		["drink", 39.0, 0, "39%", false],
+		["drink", 0.0, 0, "0%", true],
+		["energy", 23.99, 0, "23%", false],
+		["energy", 23.0, 0, "23%", false],
+		["energy", 0.0, 0, "0%", false],
+		["temp", 34.99, 0, "34.9°C", false],
+		["temp", 34.9, 0, "34.9°C", false],
+		["temp", Voyage.COLD_DAMAGE_TEMP, 0, "34.0°C", false],
+		["temp", 33.96, 0, "33.9°C", true],
+		["temp", 36.8, 2, "36.8°C", false],
+	]
+	for c: Array in cases:
+		v.d.food = 100.
+		v.d.drink = 100.
+		v.d.energy = 100.
+		v.d.temp = 36.8
+		v.sky.region = int(c[2])
+		v.d[str(c[0])] = float(c[1])
+		var cv: Dictionary = app.hud.compute_layout()
+		var cv_vitals: Dictionary = cv.get("vitals", {})
+		var cv_items: Array = cv_vitals.get("items", [])
+		var label: String = "vital %s=%s" % [c[0], c[1]]
+		check(cv_items.size() == 1, label + " shows single item")
+		if cv_items.size() == 1:
+			var it: Dictionary = cv_items[0]
+			check(str(it.get("id", "")) == str(c[0]), label + " id")
+			check(str(it.get("text", "")) == str(c[3]), label + " text " + str(c[3]))
+			check(it.get("damage", null) is bool and bool(it.get("damage", false)) == bool(c[4]), label + " damage")
+
+	v.d.food = 0.
+	v.d.drink = 18.
+	v.d.energy = 0.
+	v.d.temp = 33.5
+	v.sky.region = 2
+	v.d.hull = 50.
+	b.engine = false
+	var v4: Dictionary = app.hud.compute_layout()
+	var it4 := _verify_view("b-vitals-4", v4)
+	var v4_vitals: Dictionary = v4.get("vitals", {})
+	var v4_items: Array = v4_vitals.get("items", [])
+	var dmg_ids: Array[String] = []
+	for it: Dictionary in v4_items:
+		if it.get("damage", null) is bool and bool(it.damage):
+			dmg_ids.append(str(it.get("id", "")))
+	check(not _find_item(it4, "vitals").is_empty(), "vitals rect present when 4 needs active")
+	check(v4_items.size() == 4, "4 vitals appear simultaneously")
+	check(dmg_ids.size() == 2 and "food" in dmg_ids and "temp" in dmg_ids, "mixed damage marks only food and temp")
+
+	var shields: Array = [
+		["guard", 2.0, false, 50.0],
+		["sinking", 0.0, true, 50.0],
+		["hull-zero", 0.0, false, 0.0],
+	]
+	for sh: Array in shields:
+		v.guard = sh[1]
+		v.sinking = sh[2]
+		v.d.hull = sh[3]
+		var vg: Dictionary = app.hud.compute_layout()
+		var vg_vitals: Dictionary = vg.get("vitals", {})
+		var vg_items: Array = vg_vitals.get("items", [])
+		var shielded_ok := vg_items.size() == 4
+		for it: Dictionary in vg_items:
+			if not (it.get("damage", null) is bool) or bool(it.damage):
+				shielded_ok = false
+		check(shielded_ok, "%s shields damage on all 4 vitals" % sh[0])
+
+	v.guard = 0.
+	v.sinking = false
+	v.d.hull = 50.
+	v.d.creative = true
+	var vc: Dictionary = app.hud.compute_layout()
+	_verify_view("b-portrait-creative", vc)
+	var vc_vitals: Dictionary = vc.get("vitals", {})
+	check(vc.has("vitals") and vc_vitals.is_empty(), "creative hides vitals")
+	check(str(vc.account.get("total", "")) == L10n.t("hud.mode.creative"), "portrait creative account shows Creative")
+	check(str(vc.account.get("level", "")) == lvl, "portrait creative account shows level")
+
+	v.d.creative = false
+	v.d.food = 100.
+	v.d.drink = 100.
+	v.d.energy = 100.
+	v.d.temp = 36.8
+	v.sky.region = 2
+	v.d.gear["heater"] = 1
+	var vh: Dictionary = app.hud.compute_layout()
+	var vh_vitals: Dictionary = vh.get("vitals", {})
+	check(vh.has("vitals") and vh_vitals.is_empty(), "polar sea with heater and normal temp hides temp vital")
+
+	v.d = saved_d
+	v.sky.region = saved_region
+	v.field.rogue_time = saved_rogue
+	v.guard = saved_guard
+	v.sinking = saved_sinking
+	b.engine = saved_engine
+	app.prefs.touch = saved_touch
+	app.prefs.music = saved_music
+	app.ui.show_page("", false)
+	app.hud.release()

@@ -7,6 +7,7 @@ signal wrecked
 signal snapshot_needed
 
 const _LOG_PREFIX := "@bw1:"
+const COLD_DAMAGE_TEMP := 34.0
 
 var d := {}
 var chart: OceanChart
@@ -72,6 +73,25 @@ func capacity() -> int:
 
 func max_fuel() -> int:
 	return 100+rank("tank")*45+int(d.tier)*14
+
+func is_fuel_full() -> bool:
+	var fuel: float = float(d.fuel)
+	if is_nan(fuel):
+		return false
+	return roundi(clampf(fuel/float(max_fuel()),0.,1.)*100.)>=100
+
+func can_run_engine() -> bool:
+	return bool(d.creative) or (float(d.fuel)>0. and float(d.motor)>0.)
+
+func is_cold_exposed() -> bool:
+	return sky.region==2 and rank("heater")==0
+
+func sync_engine(boat: Skiff) -> bool:
+	if can_run_engine():
+		return true
+	boat.engine = false
+	pilot = false
+	return false
 
 func _push_log(entry: String) -> void:
 	d.log.push_front(entry)
@@ -223,7 +243,7 @@ func upgrade(key: String, by_parts: bool) -> bool:
 		return false
 	d.gear[key] = n
 	_log("sim.log.upgrade",[key,n])
-	notice.emit(journal_text(str(d.log[0])))
+	notice.emit(_render_log_body("sim.log.upgrade",[key,n]))
 	updated.emit()
 	return true
 
@@ -351,6 +371,8 @@ func inventory(action: String) -> void:
 			d.motor = minf(100.,d.motor+47.)
 			d.water = maxf(d.water-50.,0.)
 		"bail":
+			if float(d.water)<=0.:
+				return
 			d.water = maxf(.0,d.water-35.)
 			if not d.creative:
 				d.energy = maxf(d.energy-8.,0.)
@@ -385,6 +407,9 @@ func salvage(entry: Dictionary) -> bool:
 	var id: String = entry.id
 	var kind: String = entry.kind
 	if d.used.has(id) or (kind not in OceanChart.SUPPLIES and kind!="island"):
+		return false
+	if kind=="drum" and is_fuel_full():
+		notice.emit(L10n.t("sim.notice.tank_full"))
 		return false
 	d.used[id] = true
 	var log_key := ""
@@ -444,7 +469,7 @@ static func hull_percent(value: float) -> int:
 		return 0
 	return roundi(clampf(value,0.,100.))
 
-func hit(amount: float) -> void:
+func hit(amount: float, wave: bool = false) -> void:
 	if d.creative or guard>0. or sinking:
 		return
 	var before: int = hull_percent(float(d.hull))
@@ -454,7 +479,8 @@ func hit(amount: float) -> void:
 	d.water = minf(100.,d.water+harm*.64)
 	var shown_loss: int = before-hull_percent(float(d.hull))
 	if harm>3. and shown_loss>0:
-		notice.emit(Catalog.safe_format(L10n.t("sim.notice.impact"),[shown_loss]))
+		var notice_key: String = "sim.notice.wave_impact" if wave else "sim.notice.impact"
+		notice.emit(Catalog.safe_format(L10n.t(notice_key),[shown_loss]))
 
 func recover(boat: Skiff) -> void:
 	if guard>0.:
@@ -527,15 +553,14 @@ func step(dt: float, boat: Skiff) -> void:
 		boat.thrust_ratio = 1.
 		return
 	d.fuel = maxf(0.,d.fuel-dt*(absf(boat.throttle)*.061+.0018*float(boat.engine))/(1.+rank("prop")*.18))
-	if d.fuel<=.0 or d.motor<=.0:
-		boat.engine = false
+	sync_engine(boat)
 	d.food = maxf(0.,d.food-dt*.072)
 	d.drink = clampf(d.drink+dt*(rank("water")*.12+sky.rain*.14-.092),0.,100.)
 	var spent := .082 if absf(boat.throttle)>.1 or fishing!="" else -.54
 	d.energy = clampf(d.energy-dt*spent,0.,100.)
-	var target_temp := 33. if sky.region==2 and rank("heater")==0 else 36.8
+	var target_temp := 33. if is_cold_exposed() else 36.8
 	d.temp = lerpf(d.temp,target_temp,1.-exp(-dt*.014))
-	var unhealthy: bool = d.food<=0. or d.drink<=0. or d.temp<34.
+	var unhealthy: bool = d.food<=0. or d.drink<=0. or d.temp<COLD_DAMAGE_TEMP
 	if unhealthy:
 		hit(.22*dt)
 	boat.thrust_ratio = (.44+.0056*d.motor)*(.72+.28*smoothstep(0.,24.,d.energy))
@@ -549,3 +574,4 @@ func step(dt: float, boat: Skiff) -> void:
 	boat.burden = d.water*.006+float(d["catch"].size())*.002
 	if d.water>=100. and not sinking:
 		recover(boat)
+	sync_engine(boat)

@@ -2,7 +2,27 @@
 
 [GDD](../../GDD.md) · [Desain](design.md) · [Implementasi](implementation.md) · [Pengujian](testing.md)
 
-Prototipe 0.1.0, Windows x64, Godot 4.8 stable, 13 Desember 2026. Jalankan [suite pengujian](../../../tools/test.ps1) dengan `-Graphics -Long` dari akar proyek untuk menyertakan lintasan panjang dan GPU.
+Jalankan [suite pengujian](../../../tools/test.ps1) dengan `-Graphics -Long` dari akar proyek untuk menyertakan lintasan panjang dan GPU. Simulasi Survival di bawah dijalankan terpisah.
+
+## Prioritas B untuk 0.1.3
+
+- [x] Periksa batas kemunculan setiap indikator dan tampilkan keempatnya bersamaan. Pastikan tanda kerusakan mengikuti penyebabnya, hilang selama perlindungan dan tidak muncul di Creative. *([test_hud.gd](../../../game/tests/test_hud.gd), Godot 4.8 headless, Windows x64, 29 Desember 2026)*
+- [ ] Uji apakah pemain bisa mengenali setiap ikon di POCO F5 sambil mengarahkan kapal dan membaca ombak. *(Perlu uji pemain di perangkat fisik.)*
+
+## Prioritas A untuk 0.1.3
+
+Windows x64, Godot 4.8 stable, 29 Desember 2026. Pengujian otomatis menggunakan slot QA.
+
+- [x] Cek batas suhu, lapar, haus dan energi. Ketuk peringatan dingin sebelum dan sesudah memasang pemanas. Pastikan mesin mogok tetap terlihat saat air masuk. *([test_hud.gd](../../../game/tests/test_hud.gd) memeriksa isi pesan, tujuan ketukan, ruang sempit dan lebar.)*
+- [x] Coba menguras kapal kering, lalu kuras saat ada air. Coba ambil drum saat tangki penuh dan setelah BBM berkurang. *([test_voyage.gd](../../../game/tests/test_voyage.gd) memeriksa stamina, jumlah BBM, XP, log dan ID drum.)*
+- [x] Ambil peti di dekat drum penuh. Coba hidupkan mesin dan autopilot ketika BBM atau kondisi mesin nol, lalu coba lagi setelah pulih. *([test_pickup.gd](../../../game/tests/test_pickup.gd) memeriksa objek di laut, input dan status mesin.)*
+- [x] Muat salinan slot yang mencatat mesin menyala meski BBM kosong atau mesin rusak total. *([test_voyage.gd](../../../game/tests/test_voyage.gd) memeriksa status setelah pemuatan serta data dan berkas sumber. [test_pickup.gd](../../../game/tests/test_pickup.gd) memeriksa tombol di Instrumen.)*
+
+Dalam simulasi dua menit di Laut Kutub, cuaca cerah dan kapal diam, peringatan pertama muncul setelah 45,85 detik. Kerusakan mulai setelah 95,37 detik. Dengan pemanas sejak awal, suhu tetap 36,8 °C dan lambung tetap utuh. Hasil ini berlaku untuk kondisi uji tersebut.
+
+## Prototipe 0.1.0
+
+Windows x64, Godot 4.8 stable, 13 Desember 2026.
 
 - [x] Tenggelam di Survival, simpan hasil pemulihan dan pastikan penalti tidak berulang. Coba kerusakan di Creative. *(test_voyage.gd memeriksa jumlah, koordinat, perlindungan dan kekebalan Creative)*
 - [x] Ukur frekuensi berhenti dan waktu kembali berlayar dalam simulasi tanpa bantuan layanan. *(test_survival_run.gd, seed 5819, dua pelayaran 40 menit pada 60 Hz)*

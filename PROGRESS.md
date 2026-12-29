@@ -154,3 +154,86 @@ Buka [panduan proyek](AGENTS.md) dan [roadmap](docs/ROADMAP.md) sebelum melanjut
 - Emulator Android 15 x86-64 offline dengan navigasi gestur aktif. Setelah bilah navigasi muncul, swipe dari tepi kanan ke kiri menutup v0.1.1. Dengan langkah sama di v0.1.2, [menu jeda](docs/media/android-pause.png) muncul di 960×540 dan 540×960 tanpa mengganti proses. Gestur berikutnya melanjutkan pelayaran. Tombol Back juga menjeda dan melanjutkan.
 - Kedua APK memakai sertifikat yang sama. SHA-256 slot 2 v1 sama sebelum dan setelah pemasangan pembaruan. Saldo $212 dan tiga part tetap ada. Ketukan di samping stik membuka daftar siaran. Setelah memilih Wave FM, stik tetap bisa menambah kecepatan. Pada portrait berbahasa Indonesia, tombol [Ombak FM](docs/media/android-radio.png) membuka daftar yang sama.
 - Ekspor ulang lima platform setelah koreksi lulus pemeriksaan CRC dan SHA-256. Editor Godot di Windows menjalankan uji perjalanan, kaca dan bahasa pada keempat PCK sebelum dan sesudah muat ulang. Pemeriksaan APK mencakup katalog, font dan aset. APK masih debug, macOS belum ditandatangani dan iOS berupa proyek Xcode. Uji di POCO F5 dan pengujian langsung platform Apple masih tersisa. Langkah penerbitan mencakup verifikasi checksum unggahan dan pengunduhan APK publik.
+
+## 29 Desember 2026 · Analisis awal v0.1.3
+
+Versi yang diuji adalah v0.1.2 di commit `1553a32`, Godot 4.8 stable 6b1d9928d, Windows x64, headless. Tidak ada perubahan gameplay. Bukti sementara di `.tools/qa/analysis013-*`. Uji HUD 639, tata letak 965, pemulihan 426, perjalanan 80 dan pengambilan barang 76 lulus. Uji ini belum mengukur kenyamanan pada layar sentuh.
+
+### Dua perjalanan Survival offline
+
+Jalankan [test_survival_run.gd](game/tests/test_survival_run.gd) dengan `--fixed-fps 60`, lalu `-- --long --auto-pickup --seed=1087` dan ulangi dengan seed 5819. Masing-masing 144.000 langkah aktif, perahu standar tanpa upgrade, slot QA terisolasi. Bot mengemudi, mengambil barang dan mengelola bekal. Waktu jeda menu tidak dihitung. Kedua proses lulus 20 pemeriksaan masing-masing.
+
+| Seed | Jarak | Dua part tambahan | Saldo mencapai $580 | Istirahat bot | Tenggelam | Ransum / botol / kit tersisa |
+|---|---:|---:|---:|---:|---:|---:|
+| 1087 | 17,32 km | 21,5 dtk | 8 mnt 42 dtk | 3 kali, 152,6 dtk | 1 | 23 / 24 / 1 |
+| 5819 | 17,45 km | 21,5 dtk | 7 mnt 9 dtk | 2 kali, 92,2 dtk | 3 | 23 / 25 / 0 |
+
+Kedua rute melewati bagian awal yang sama. Tidak ada mesin berhenti akibat BBM habis. Bot makan dan minum pada 35%, lebih awal daripada peringatan HUD di bawah 24%. Bot juga memilih beristirahat. Hasil ini belum menunjukkan seberapa sering pemain sungguhan akan berhenti. Saldo awal $185 dan dua part memungkinkan upgrade langsung. Percobaan terpisah berhasil memasang autopilot seharga $320 dengan dua part tanpa mengurangi saldo. Durasi hingga pemain menemukan dan memakai Bengkel masih perlu diukur.
+
+### Temuan yang bisa diulang
+
+1. Dalam uji terisolasi di Laut Kutub dengan cuaca cerah, perahu diam dan bekal penuh, suhu di bawah 34 °C memicu kerusakan setelah 95,4 detik. Pada detik ke-120 lambung tersisa 94,58% tanpa peringatan suhu. Dengan pemanas, lambung tetap 100%. Lihat [aturan Survival](game/sim/voyage.gd#L529) dan [peringatan](game/ui/hud.gd#L200).
+2. Saat autopilot aktif lalu BBM habis, mesin mati tetapi label PILOT bertahan. Pada air masuk 26%, pesan kuras air menutupi peringatan mesin. Energi rendah, lapar dan haus menghasilkan teks yang sama.
+3. Di Persediaan, Kuras air pada kapal kering menurunkan energi dari 100 menjadi 92. Fungsi pengambilan drum menandai drum terpakai saat tangki masih 100/100. Lihat [inventaris dan pengambilan](game/sim/voyage.gd#L353).
+4. Agy Neon Extra High meninjau keterbacaan, pemicu sentuh dan susunan HUD dengan game-interface-audit, input-systems dan godot-ui-control lokal. Koordinator memeriksa log pembacaan dan kode. Ikon roda gigi membuka Pengaturan di judul dan Bengkel saat berlayar. Sentuhan pada panel kecepatan langsung membuka Instrumen sebelum geseran dikenali. Frekuensi salah sentuh belum diketahui.
+
+### Usulan untuk diuji sebelum mengubah ekonomi
+
+Utamakan status bahaya dan tindakan yang menghabiskan sumber daya tanpa manfaat. Pertahankan angka ekonomi selama pengujian pertama. [ASSUMPTION] Amati 3–5 pemain baru selama 10 menit awal tanpa arahan, lalu uji Survival 30–60 menit di POCO F5 tanpa jaringan. Catat waktu menemukan Bengkel, pilihan upgrade, alasan berhenti dan pemahaman penyebab kerusakan. Periksa Back, rotasi, radio, perpindahan kamera, serta simpan dan lanjutkan. Bandingkan waktu frame, suhu dan baterai pada awal dan akhir di preset dan kecerahan sama. Belum ada pengujian fisik, perubahan desain yang disetujui, atau build baru untuk tahap ini.
+
+## 29 Desember 2026 · Jeda v0.1.3 prioritas A
+
+Pemilik meminta berhenti. Perubahan lokal di 16 berkas game belum di-commit atau diterbitkan. Agy Neon Extra High membaca skill lokal dan mengerjakan simulasi, HUD, delapan bahasa dan tes. Sesi HUD dan tes selesai. Sesi simulasi dihentikan setelah menulis berkas, sebelum laporan akhir. Log dan ID sesi berada di `.tools/qa/a013-{sim,hud,tests}.ndjson`. Salinan perubahan di `.tools/qa/a013-pause.patch`.
+
+Uji negatif dengan tes baru terhadap salinan v0.1.2 (1553a32), Windows x64 Godot 4.8 headless, menemukan 20 kegagalan HUD, 18 pickup dan 18 voyage. Hasil ini hanya untuk salinan lama. Belum ada hasil verifikasi perbaikan pada kode baru.
+
+Saat lanjut, periksa diff dan minta review independen Agy Neon xhigh. Periksa ambang dingin [ASSUMPTION] 35 °C sebelum kerusakan di bawah 34 °C, peringatan bersamaan, status mesin dan pilot, kuras air dan drum saat indikator 100%. Cek font subset, uji ulang tiga suite, integrasi, delapan bahasa, save lama dan tampilan kedua kamera di portrait, landscape dan desktop. Sinkronkan dokumen Survival sesudah pengujian. Belum ada build baru.
+
+## 29 Desember 2026 · Review dan pengujian prioritas A v0.1.3
+
+Perubahan lokal di atas v0.1.2 (`1553a32`). Agy Neon Extra High (`gemini-4-neon-xhigh`, effort `xhigh`) mengerjakan perbaikan dan tes. Sesi terpisah meninjau kode. Koordinator memeriksa diff, log pembacaan skill lokal dan menjalankan pengujian di Windows x64 dengan Godot 4.8 stable 6b1d9928d. Bukti lokal ada di `.tools/qa/a013-*`.
+
+- Review awal mengonfirmasi dua kegagalan HUD. Saat air masuk, pesan gabungan kehilangan petunjuk untuk mengatasi mesin mogok. Kini kedua pesan tampil utuh bila muat, dengan prioritas pada penyebab mesin mogok di layar sempit.
+- Peringatan suhu kini mengikuti paparan dingin di simulasi. Ketuk saat butuh pemanas untuk membuka Bengkel. Anjuran pemanas hilang setelah pemasangan atau setelah keluar dari Laut Kutub. [ASSUMPTION] Peringatan dini di bawah 35 °C. Kerusakan tetap mulai di bawah 34 °C. Lihat [hasil uji suhu](docs/features/survival/testing.md#prioritas-a-untuk-013).
+- Kuras air tidak menghabiskan stamina saat kering. Sedikit air terlihat sebagai 1% di Persediaan. Drum BBM tetap tersedia saat indikator menunjukkan 100%. Pemain tetap bisa mengambil peti di dekatnya.
+- BBM habis atau mesin rusak total menghentikan autopilot. Tombol mesin dan autopilot terkunci sampai masalah teratasi. Uji salinan slot v1 dari v0.1.2 berhasil memuat ulang progres, mengisi BBM dari drum, menyalakan autopilot dan menyimpan lagi. Format slot tetap.
+- Headless pada revisi perbaikan lulus 117 pemeriksaan perjalanan, 125 pengambilan dan kontrol, serta 718 HUD. Uji tambahan membandingkan 512 kombinasi dari delapan bahasa, empat ukuran layar, dua pilihan kamera dan delapan kondisi. Kegagalan turun dari 128 ke nol. Ketiga subset font CJK dibuat ulang dan lulus pemeriksaan karakter serta tujuh tes alat font.
+- Koordinator memeriksa enam tangkapan layar dari kamera buritan dan kemudi di 540×960, 960×540 dan 1280×720. Ini simulasi layar desktop dengan Godot, belum diuji di HP fisik.
+
+### Hasil integrasi
+
+Review ulang Agy menutup empat temuan. Koordinator memeriksa bahwa diff kode dan katalog tetap sama dengan yang ditinjau. Di luar suite utama, 128 kombinasi HUD tambahan di 320×568 dengan ruang terpotong dan radar aktif lulus, termasuk bahasa Spanyol dan Portugis Brasil. Sepuluh uji simulasi dengan dan tanpa pemanas memastikan suhu 33,999 °C memicu kerusakan, sedangkan 34 °C, 34,001 °C, 34,9 °C dan 35 °C aman bila kebutuhan lain terpenuhi.
+
+Seluruh 30 tahap `tools/test.ps1 -Graphics -Long` lulus pada kode terakhir, termasuk kontrol negatif, lintasan 144.000 langkah, pemulihan slot dan GPU. Log lokal ada di `.tools/qa/a013-final-all.log` dan `.tools/qa/run-20261229-061327-282/`. Pengecekan dokumen ketat lulus 41 berkas.
+
+| Seed Survival, 40 menit per rute dengan Ambil otomatis | Jarak | Barang | Kuras | Tenggelam | Pemeriksaan |
+|---|---:|---:|---:|---:|---:|
+| 1087 | 17,32 km | 48 | 1 | 1 | 20/20 |
+| 5819 | 15,88 km | 46 | 13 | 1 | 20/20 |
+
+Pada seed 5819, perbandingan 105.000 langkah dengan v0.1.2 menunjukkan perbedaan pertama di langkah 95.428. Drum `0:-90` langsung terpakai di versi lama saat BBM 99,653% (indikator 100%). Versi baru menyisakannya. Bot mulai mengubah kemudi di langkah 95.431 dan mengambil drum di langkah 95.575 saat BBM turun ke 99,499%. Jalur, benturan dan waktu tenggelam lalu berbeda. Dua rute bot belum cukup untuk menyimpulkan perubahan kesulitan bagi pemain.
+
+Tahap A selesai untuk lingkup review dan pengujian lokal. Belum ada APK baru atau uji perangkat fisik. Prioritas B dan seterusnya belum dikerjakan dalam tahap ini.
+
+## 29 Desember 2026 · Prioritas B v0.1.3
+
+HUD menampilkan [kebutuhan dan penyebab kerusakan](docs/features/survival/design.md#peringatan-di-laut), kunci pas untuk Bengkel, serta saldo dan level di bawah kompas dalam portrait. Ketuk saldo untuk membuka jurnal. Hantaman ombak dan benturan objek punya pesan tersendiri dalam delapan bahasa. Konfirmasi upgrade menampilkan nama dan tingkat. Jurnal tetap bertanggal. Ambang kemunculan indikator masih [ASSUMPTION].
+
+Agy Neon Extra High mengerjakan kode, tes dan review independen. Koordinator memeriksa pembacaan skill lokal, diff dan integrasi. Review menemukan peringatan yang hilang ketika ruang vertikal hanya 510 unit dan panel pancing yang menindih saldo pada 400 unit. Sebelum perbaikan, sembilan pemeriksaan baru gagal, termasuk pembulatan di batas indikator.
+
+- Godot 4.8 stable di Windows x64. Setelah perbaikan, 821 pemeriksaan HUD, 168 pemeriksaan layar pendek dan 216 pemeriksaan tambahan pada layar sempit lulus. Matriks 8 bahasa × 8 ukuran × 2 kamera × 8 kondisi lulus 1.024 skenario. Uji 14 peningkatan, 4 cara atau hasil pembayaran, 3 ukuran dan 8 bahasa lulus 1.344 skenario. Bukti lokal di `.tools/qa/b013-*`.
+- Android 15 x86_64, emulator BoatWaveQA tanpa jaringan. Pasang v0.1.2 lalu APK debug lokal. Uji di salinan slot 3, pertahankan slot 2. Di landscape 960×540, beli mesin tingkat 1 dengan dua part dan simpan. Setelah memasang ulang APK terakhir, hash kedua slot tetap sama. Lanjutkan di portrait 540×960, periksa kamera buritan dan kemudi, buka jurnal dari saldo dan Bengkel dari ikon kunci pas. Mesin tetap tingkat 1, tersisa satu part.
+- Versi ekspor masih 0.1.2 untuk pengujian lokal. Belum ada rilis, uji fisik POCO F5 atau pengerjaan prioritas C.
+
+Verifikasi akhir koordinator. Seluruh 30 tahap `tools/test.ps1 -Graphics -Long` lulus, termasuk lintasan panjang dan tiga uji GPU. Pemeriksaan 41 dokumen, tiga font dan `git diff --check` lulus. Kenari DeepSeek 4.1 Flash 1214 MAX meninjau HUD secara baca saja menggunakan empat skill proyek. Tiga dugaan regresi tidak terulang dalam skenario uji. Pada tinggi 510 hanya satu peringatan muat saat memancing, ombak didahulukan. Pada tinggi 400 panel pancing dan saldo tidak tumpang tindih. Angka 0,71 pada posisi teks adalah proporsi tinggi panel. Uji tambahan layar pendek dan sempit lulus 168 dan 216 pemeriksaan.
+
+## 29 Desember 2026 · Prioritas C v0.1.3
+
+[Kontrol sentuh](docs/features/boat/design.md#kontrol-sentuh) membedakan ketukan, geseran dan zoom pada kompas, panel kecepatan, saldo dan pancing saat menunggu. Tarikan saat ikan menyambar tetap merespons saat jari menyentuh layar. Area netral stik menjaga autopilot dan aktivitas memancing dari gerakan kecil. Tidak ada perubahan fisika kapal, ekonomi atau format slot.
+
+Dikerjakan langsung oleh Codex sesuai arahan pemilik. Skill lokal input-systems dan camera-systems dipakai untuk memisahkan kendali stik dari gestur kamera. godot-ui-control, godot-gdscript dan godot-gdscript-headless-testing dipakai untuk melacak pembatalan input dan menguji adegan utama. godot-export dan game-docs dipakai untuk memeriksa APK debug dan memperbarui dokumentasi. Bukti lokal di `.tools/qa/c013-*`.
+
+- Windows x64, Godot 4.8 stable 6b1d9928d. Sebelum perbaikan, 31 pemeriksaan gagal pada uji awal. Sesudah perbaikan dan penambahan kasus, [test_hud.gd](game/tests/test_hud.gd) lulus 864 pemeriksaan. Seluruh 30 tahap `tools/test.ps1 -Graphics` lulus, termasuk lintasan standar, tes kontrol negatif, pemulihan, muat ulang dan GPU. Verifikasi tambahan 4 panel × 8 ukuran × 8 bahasa × 2 kamera lulus 2.784 pemeriksaan dalam 512 skenario.
+- Desktop 1280×720, Vulkan Mobile, Intel UHD 750. Dua pemeriksaan mouse gagal ketika uji GPU lain membuka jendela bersamaan. Dua pengulangan terpisah lulus masing-masing 112 pemeriksaan. Simulasi kehilangan fokus di tengah gerakan mengonfirmasi bahwa klik dan geseran yang tertunda dibatalkan. Penyebab persis kedua kegagalan awal tidak terekam.
+- Emulator Android 15 x86_64 BoatWaveQA tanpa jaringan, APK debug lokal masih memakai nomor 0.1.2. Salinan slot 3 diberi autopilot untuk uji, sidik slot 2 tetap sama. Periksa gestur dengan ADB pada 540×960 dan 960×540. Dalam portrait, geseran 8 piksel dari pusat stik mempertahankan autopilot dan pancing, sedangkan 63 piksel mengambil alih kemudi. Geser panel ketika menunggu ikan, rotasi layar, radio, Kembali, simpan dan lanjutkan berfungsi. Android dapat mengambil alih geseran dari tepi atas untuk menampilkan bilah sistem.
+- Belum ada uji fisik POCO F5. Toleransi gerak dan area netral masih [ASSUMPTION]. Tahap D, commit dan publikasi belum dilakukan.
